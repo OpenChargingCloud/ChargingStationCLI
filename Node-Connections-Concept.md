@@ -135,6 +135,21 @@ A kind of node registers each protocol it speaks with one `NodeProtocol`
 port and every outbound connection of that protocol follows it. Today this is
 two code paths: `ServeOCPPByTheNewNodes` plus `ConnectAgain`.
 
+Agreed with the RoamingHub session (2026-11-30):
+
+- Detaching a server from a networking node calls new `protected virtual`
+  `UnwireWebSocketServer`, `UnwireWebSocketClient`, `UnwireSshServer` and
+  `UnwireSshClient` of `ANetworkingNode` (WWCP_Core). They are the counterparts
+  of the `Wire…` hooks of 1b233de9; otherwise the old node keeps receiving and
+  everything is answered twice.
+- Re-attaching always goes through `AttachWebSocketServer`/`AttachSshServer`
+  or `Connect…`, so that `Wire…` runs at the new node.
+- `NetworkingNodeOf(version)` may return the same node every time (OCPI). A
+  hook `OnNetworkingNodesReplaced(old, new)` tells whoever wired a node once
+  that it was swapped.
+- `Probe` of OCPI over a WebSocket or SSH is none for now. There is no
+  HTTP `GET versions` on the line.
+
 A CSMS then has three protocols: OCPP 1.6 and 2.1 under one `NodeProtocol`
 with one node per version, and OCPI. It may have more later (ISO 15118,
 EEBUS).
@@ -228,7 +243,10 @@ networking node's handler, and answers a refused request the protocol's way
 sends on through a node.
 
 The **effective right** is the intersection of the login's profile, the peer's
-role (§3.3) and, where signed, the signer's role (EVQITransport §7.4). Every
+role (§3.3) and, where signed, the signer's role (EVQITransport §7.4). The check is also a query anyone can
+call, `MayHandle(login or connection, protocol, action, direction)`, which
+answers yes or the reason. The dispatch uses it, and so does a protocol that
+bypasses the dispatch, as `OCPIMessaging` does in both directions. Every
 refusal is logged with login, protocol and action.
 
 Where it lives:

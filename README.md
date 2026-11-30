@@ -37,10 +37,23 @@ longer than 259, so the root itself may be at most 104 characters long.
 `D:\src\ChargingStation` is fine; a checkout nested below
 `C:\Users\<you>\AppData\Local\Temp\...` can run out of room, and then the
 clone fails halfway through a submodule with `Filename too long` rather than
-at the start. Per clone instead of globally: `git clone -c core.longpaths=true ...`.
+at the start.
+
+Not globally, but for this clone alone: `git clone -c core.longpaths=true`
+is not enough, as it writes the setting into the superproject and into none
+of its submodules. Give it to the command that checks the submodules out,
+and then write it into each of them, or every later `git status` or `git
+pull` in a submodule fails on the same paths:
+
+```
+git -c core.longpaths=true submodule update --init --recursive
+git submodule foreach --recursive git config core.longpaths true
+```
+
+`.gitmodules` cannot say it: git takes no `core.*` setting from it.
 
 Then `dotnet build ChargingStationCLI.slnx` and `dotnet run --project
-ChargingStationCLI`. The build needs the .NET 10 SDK and Node.js: the web
+ChargingStationCLI`. The build needs the .NET 11 SDK and Node.js: the web
 interface is built by npm and embedded into the assembly, so the station is
 one thing to deploy.
 
