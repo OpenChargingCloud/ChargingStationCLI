@@ -1,6 +1,6 @@
 # Node connections: ports, protocols and outbound connections in WWCP_Node
 
-Draft 0.2, 2026-11-30. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; round 1 begins.
+Draft 0.3, 2026-12-02. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; §3.6 (roles and rights of peers) added, its eight questions decided by Achim 2026-12-01 as recommended; rounds 1 to 4A done, round 5 begun.
 
 ## 1. Why
 
@@ -208,7 +208,7 @@ What is generic in WWCP_Node becomes protocol-neutral:
 Not generalised here, because the paper keeps it so:
 
 - failover **between** peers (switchover is explicit);
-- roles and rights enforcement (its own round, after this one).
+- roles and rights enforcement (its own round, after this one: §3.6).
 
 ### 3.4 Logins: which protocols, and what within them
 
@@ -273,6 +273,368 @@ Registration, `Failover.cs` (through `AfterSwitch` and `ReadyToSend`),
 `Targets`, `Gates`, the `CSMS` alias, and the commissioning subsystem.
 `OCPPServingNode` shrinks to these.
 
+### 3.6 Roles and rights of peers (outbound connections)
+
+*Decided by Achim 2026-12-01, all eight questions of 3.6.9 as recommended.
+OCPP part: ChargingStation CLI session; node part (3.6.7): RoamingHub CLI
+session.*
+
+Round 2b holds a **login** (someone who connects to us) to a rights profile.
+This section does the same for a **peer** (someone we dial): a CSMS, a Local
+Controller, an energy manager, a service back end. EVQITransport §11.3.3
+defines the roles and the two allow-lists. `peers.json` already stores both
+(`PeerEntry.Role` and `PeerEntry.Rights`, P6), but nothing enforces them yet.
+Today every connected peer can ask everything and is sent everything.
+
+#### 3.6.1 One kind of profile for logins and peers
+
+A peer's rights are a `RightsProfile` of round 2b, with the same entries:
+
+- an action name (`GetVariables`);
+- a permission (`*:read`, `reset:run`);
+- `*` for everything.
+
+There is no second profile type.
+
+- The **role** names a preset profile. The protocol brings the presets with
+  its `NodeProtocol`, next to `readOnly` and `support`.
+- The role **`Custom`** takes the peer's own two lists, as `PeerRights` holds
+  them today.
+- A peer can also name any profile of the node by id (`"rights": "readOnly"`),
+  so a support back end that is dialled out to gets the same `readOnly` as a
+  support login that comes in.
+
+Direction is seen from this node, as for logins:
+
+- *Inbound:* what the peer may ask of us.
+- *Outbound:* what we send to it.
+
+#### 3.6.2 The OCPP presets for peer roles
+
+`OCPPActionPermissions` adds one preset per role of §11.3.3. The lists are
+written in the catalogue's permission names, so 2.1 and 1.6 are covered by the
+same entries.
+
+| Preset id | Outbound (station → peer) | Inbound (peer → station) |
+|---|---|---|
+| `peer.primary` | `*` | `*` (still cut by the connection role, EVQITransport §6) |
+| `peer.successor` | `*:read`, `session:run` as copies; **not** `Authorize`; `SignCertificate` for its own client certificate | `*:read`, `TriggerMessage` (answered to itself), `GetLog`; `CertificateSigned` of its own certificate; `InstallCertificate` of its own CSMS root CA |
+| `peer.observer` | `state:read`, `session:run` as copies, `security:read`, `monitoring:read` | none |
+| `peer.energyManager` | `state:read`, `MeterValues` of the EVSEs it limits | `SetChargingProfile:ChargingStationExternalConstraints`, `ClearChargingProfile:ChargingStationExternalConstraints`, `GetCompositeSchedule` |
+| `peer.service` | only answers to its own requests | `GetLog`, `GetBaseReport`, `GetVariables` |
+
+- **Qualifiers.** `SetChargingProfile:<purpose>` already works in
+  `PeerRights`. It becomes a catalogue entry with a qualifier, the same
+  mechanism round 2b uses for charging-profile purposes (`Purpose21`,
+  `Purpose16`).
+- **"Of its own".** Some entries are not a name check: `CertificateSigned` of
+  its own certificate, `InstallCertificate` of its own root CA, `TriggerMessage`
+  answered to itself. For these the catalogue gets a **condition**, a delegate
+  `(peer, request) → yes / reason`, which OCPP implements. The node only calls
+  it.
+
+#### 3.6.3 What stays the primary's, whatever the list says
+
+EVQITransport §11.3.3 and §11.4.4 reserve some actions for the primary:
+
+- `ChangeAvailability`, `Reset`, `UpdateFirmware`, `SetNetworkProfile`;
+- `InstallCertificate` (with the successor exception), security-relevant
+  `SetVariables`;
+- the configuration and trust anchors of other peers.
+
+These are a **hard rule** in the OCPP gate. A `Custom` list or a named profile
+that allows them to a secondary is refused when it is saved, with the reason.
+That way the file cannot claim a right the gate would not grant.
+
+#### 3.6.4 Enforcement in OCPP: the gates of round 2b, keyed by connection
+
+Round 2b added two gates:
+
+- `LoginGate` in `OCPPWebSocketAdapterIN`: inbound, refusal as `CALLERROR
+  SecurityError`;
+- `SendGate` in `OCPPWebSocketAdapterOUT` / `OCPPAdapter`: outbound, holds
+  back, and the sender is told why.
+
+Both are attached at the station port, per login.
+
+For peers, both gates are attached **when a connection to a peer is
+registered** (the same place round 3 recreates registrations after a primary
+switch). They are keyed by the connection's peer instead of its login. The
+**effective right** is the intersection of three things:
+
+- the peer's profile (role preset, named profile or `Custom`);
+- the connection role (EVQITransport §6);
+- for signed messages, the signer's role (§7.4).
+
+That is the same `MayHandle(connection, protocol, action, direction)` as in
+§3.4.
+
+What a refusal does:
+
+- **Inbound:** `CALLERROR SecurityError`, naming the peer's profile and the
+  missing right, as for logins. It is logged with peer, protocol and action.
+- **Outbound:** the message is **not sent and not queued for that peer**. It
+  still goes to every peer that may have it. If no peer may have it, the
+  sender gets a `Filtered` answer (as round 2b does for a send-on), not an
+  exception. Each peer's offline queue (round 3, `PeerQueues`) only ever holds
+  what that peer may be sent, so a later role change never releases old
+  messages to a peer that was not meant to have them.
+- **A role change** (`AfterSwitch`, page, API) takes effect from the next
+  message. It is the same answer as for logins (open question 3 of §3.4,
+  proposed here as Q4).
+
+#### 3.6.5 Routing that the rights imply
+
+Some rules of §11.4 are routing, not allow-lists. With this round they are
+built where they decide **who gets a message**:
+
+1. `Authorize` goes to the primary only (the owner), never to a secondary,
+   whatever its list says.
+2. A secondary's `TriggerMessage` triggers the message towards that secondary
+   only.
+3. `FirmwareStatusNotification`, `LogStatusNotification` and `NotifyReport` go
+   to the peer that asked.
+4. `DataTransfer` goes to the peers whose outbound list names its `vendorId`
+   (`DataTransfer:<vendorId>`, a qualifier as in 3.6.2).
+
+The rules for copies of transactions to secondaries are a **later round**
+(Q6):
+
+- transaction ownership;
+- `seqNo` per peer;
+- the per-peer `transactionId` mapping of 1.6;
+- recorded answers of secondaries for comparison (§11.4.6).
+
+Until then a secondary allowed `session:run` gets the messages as copies, and
+its answers are logged and otherwise ignored.
+
+#### 3.6.6 Where it lives
+
+| What | Where |
+|---|---|
+| Peer presets, qualifiers, "of its own" conditions, primary-only rule, routing of 3.6.5 | WWCP_OCPP_Node (`OCPPActionPermissions`, `OCPPServingNode.Gates.cs`, `OCPPServingNode.Registration.cs`) |
+| Gates per connection in the adapters | WWCP_OCPPv2.1 / v1.6 (`LoginGate`/`SendGate` take a connection key instead of only a login) |
+| `PeerEntry.Rights` as a profile reference or `Custom` lists; migration of today's `rights` lists; `MayHandle` for connections; refusal on save; page and API | WWCP_Node, see 3.6.7 |
+| Station: peers page shows effective rights; `Custom` editor | ChargingStation (after the Node part) |
+
+#### 3.6.7 The node's part (WWCP_Node)
+
+*Written against WWCP_Node 8de24c8.*
+
+**1. Role and rights are two fields.** The **role** stays what it is today:
+the peer's position, which decides switchover, the primary per Use (§3.3) and
+the routing of 3.6.5. The **rights** decide the two allow-lists. In
+`peers.json`, `"rights"` takes one of three forms:
+
+| `"rights"` | Means | Effective profile |
+|---|---|---|
+| absent or `null` | the role's preset | `peer.<role>` (`peer.successor`, ...) |
+| `"readOnly"` (a string) | a named profile of the peer's protocol | that profile |
+| `{ "inbound": [...], "outbound": [...] }` | its own lists | an unnamed profile of those lists |
+
+- A **primary** always has `full`. This is as today: `Normalize` already
+  removes a primary's lists, and now also removes a named reference, with a
+  note.
+- The role **`Custom`** has no preset, so it needs one of the two other forms.
+  `Custom` without rights is refused when saved.
+- A peer whose role changes to anything but primary keeps its rights. Without
+  rights of its own, it gets the preset of its new role.
+- A primary that becomes a successor (switchover) has no rights of its own
+  left, so it gets `peer.successor`.
+
+In code, `PeerEntry.Rights` stays one property. `PeerRights` gets a
+`ProfileId`, set for the named form; for its own lists it stays as today.
+`WWCPNode.PeerProfileOf(PeerEntry)` resolves the effective `RightsProfile`.
+
+**2. Migration of today's lists.** Today's object form is the third form, so
+`peers.json` reads as before and nothing is rewritten for its shape.
+
+- Each entry of today's lists is read with the profile grammar of round 2b:
+  `*`, a permission, an action name, and now `Action:Qualifier` (point 4).
+- An entry the grammar refuses is **dropped**, with a note in the log naming
+  peer and entry. The file is then written once.
+- The right only ever gets narrower, never wider.
+- Until this round nothing enforced the lists, so no running behaviour is lost.
+
+**3. Where the profiles of peers live.** The profiles of round 2b are in the
+logins file of each port (`WebSocketLogins`, one store per port, §3.2). A node
+that only dials, like a station towards its CSMS, has no such store for that
+protocol, and a peer belongs to no port. So:
+
+- `peers.json` gets `"rightsProfiles"` of its own, in the shape of the logins
+  file.
+- The protocol's presets are written into it once, as `WritePresets` does for
+  logins. That covers the peer presets (`peer.primary` … `peer.service`) and
+  also `readOnly` and `support`. After that they are the node's to edit, and
+  `full` stays fixed.
+- `"rights": "readOnly"` resolves there. A support back end dialled out to and
+  a support login coming in thus both start from the same preset, but each
+  file keeps its own copy (Q7).
+
+**4. What the protocol brings for the outbound side.** `ConnectingProtocol`
+(round 3, one per Use, `SetConnectingOf`) is the outbound counterpart of
+`MessageServerProtocol`. It gets four members, all with neutral defaults in
+the node:
+
+| Member | Default | OCPP fills it with |
+|---|---|---|
+| `Actions` (`IReadOnlyList<ActionPermission>`) | none: names only | `OCPPActionPermissions.All` |
+| `PeerPresets` (`IReadOnlyList<RightsProfile>`) | none | the five `peer.*` presets of 3.6.2 |
+| `WhyPrimaryOnly(Action, Payload)` | `null`: nothing is the primary's | the hard rule of 3.6.3, with its reason |
+| `OfItsOwn` conditions | none | see below |
+
+- **Qualifiers.** `ActionPermission` (WWCP_CoreData) gets `Qualifier`, for
+  example the purpose `ChargingStationExternalConstraints` of a
+  `SetChargingProfile` entry, which its `Where` already matches.
+  - `RightsProfile.IsEntry` accepts `Action:Qualifier`.
+  - `WhyNot` grants a qualified entry exactly the catalogue entry with that
+    qualifier. A bare action name grants all variants, as today.
+  - A qualifier the catalogue does not know is refused when the profile is
+    saved.
+  - The logins of round 2b get qualifiers by the same change.
+- **"Of its own".** `ActionPermission` gets `Condition`, a delegate
+  `(ConnectionId, PeerId, Payload) → reason or null`.
+  - It is asked only after the profile has granted the entry, so it narrows
+    and never widens.
+  - The node passes ids, not types, because WWCP_CoreData does not know
+    `PeerEntry`. OCPP looks up the peer's certificate or root CA itself.
+
+**5. `MayHandle` for connections.** `WWCPNode.WhyMayNotHandle(Connection,
+Protocol, Action, Payload, Direction)` keeps its signature, so the OCPP gates
+call one method for logins and peers:
+
+1. A connection with a login (`LoginKey`) is checked as in round 2b.
+2. A connection without a login is looked up as a peer's connection:
+   - one let in as an inbound connection carries its entry id under
+     `InboundConnectionKey`, as today;
+   - one this node dialled will carry it under a new `ConnectionKey`, set when
+     it is dialled, over WebSocket or SSH.
+
+   Then `Connections.PeerOf(entryId)` gives the peer.
+3. A connection that is neither may do anything, as today.
+
+For a peer, in this order:
+
+1. If the peer is not the primary, `ConnectingProtocol.WhyPrimaryOnly`
+   decides first.
+2. Then the effective profile's `WhyNot`, with the catalogue
+   `ConnectingProtocol.Actions`.
+3. Then the entry's `Condition`.
+
+The connection role (EVQITransport §6) and the signer's role (§7.4) stay
+where they are checked today, in OCPP. The intersection of 3.6.4 is these
+checks one after another.
+
+**For the queue.** There is also `WhyMayNotSend(PeerEntry, Protocol, Action,
+Payload)`, which needs no connection. A message is asked before it is put in
+that peer's queue (`PeerQueues`), so a queue only ever holds what its peer may
+have.
+
+**Every refusal is logged** with peer id, protocol and action, under the
+protocol's log tags plus `"peers"` and `"rights"`.
+
+**6. Refused when saved.** Peer, profile and role changes are checked with the
+peer's Use and its `ConnectingProtocol`. The node refuses with the reason:
+
+- A secondary whose effective profile names a primary-only action, or holds a
+  permission that covers one, is refused. The reason names the action. `*`
+  is read as everything but the primary's (Q8).
+- A change to a profile of `peers.json` that would give a secondary a
+  primary-only action is refused, naming the peer that uses it.
+- A profile some peer uses cannot be deleted while it is used, as for logins.
+- `Custom` without rights is refused.
+- An entry, qualifier or condition the catalogue does not know is refused.
+  This only applies where the protocol brings a catalogue; without one, names
+  are taken as they are, as in round 2b.
+
+A change that **is** saved takes effect from the next message (Q4). The node
+raises `OnPeerRightsChanged(peer, before, after)`. The protocol that owns the
+queue empties it of what the peer may no longer have and logs every message it
+drops.
+
+**7. API and page.**
+
+- **API.** `GET /peers` and `GET /peers/{id}` show `"rights"` as it is
+  written, plus a read-only `"effectiveRights"`:
+  - the profile id, or `"own"`;
+  - the inbound and outbound lists;
+  - `primaryOnly`: what the hard rule takes away from a secondary.
+
+  `PUT`/`PATCH` of a peer take `"rights"` in all three forms, and `null` goes
+  back to the preset. The profiles of `peers.json` are read and written like
+  those in the logins file.
+- **Page.** The peers page in WWCP_Node's shared frontend shows the effective
+  rights per peer. Its rights field is a choice: the role's preset, a named
+  profile, or its own lists. It reuses the profile editor of the logins page
+  (`webSocketLogins.ts`) for `peers.json`'s profiles, so the station and every
+  other node get it without code of their own.
+- **CLI.** The CLI gets `peers rights <id> [<profile> | own <in> <out> | preset]`
+  beside the existing peer commands.
+
+**8. What stays out.** Routing (3.6.5), transaction ownership (Q6), and the
+gates in the adapters are OCPP's. The node only answers `MayHandle`,
+`WhyMayNotSend` and `PeerProfileOf`, and keeps the file, the page and the API.
+
+#### 3.6.8 Proof
+
+- **OCPP 2.1 and 1.6.** Per preset:
+  - an allowed and a refused request inbound (SecurityError);
+  - an allowed and a held-back message outbound (not sent, not queued);
+  - a successor's `InstallCertificate` of its own and of a foreign root CA;
+  - an energy manager's `SetChargingProfile` with
+    `ChargingStationExternalConstraints` and with `TxProfile`;
+  - `TriggerMessage` of a secondary answered to it alone.
+- **Station.** With a primary and an observer:
+  - a `Reset` from the observer is refused;
+  - its offline queue holds only status and transaction copies;
+  - after a switch the new roles take effect from the next message.
+- **LC.** The uplink peer as primary is unchanged.
+- **Node (WWCP_Node_Tests, with a test protocol, no OCPP).**
+  - The three forms of `"rights"` read, written and resolved; `Custom`
+    without rights refused.
+  - Today's lists read unchanged; an entry the grammar refuses is dropped with
+    a note.
+  - A primary-only action refused for a secondary when saved, and the same
+    profile accepted for the primary; deleting a used profile refused.
+  - `MayHandle` of a dialled connection, of an inbound connection entry and of
+    a login, each allowed and refused; a qualified entry and a condition.
+  - `WhyMayNotSend` before the queue; `OnPeerRightsChanged` after a saved
+    change.
+  - API and page: `effectiveRights`, the three forms over `PUT`.
+- **All suites.** Each new test is red before and green after.
+
+#### 3.6.9 Questions, decided by Achim 2026-12-01 (all as recommended)
+
+1. **One profile type for logins and peers.** Should role presets, named
+   profiles and `Custom` all be `RightsProfile`s, or should peers keep separate
+   `PeerRights` lists? *Recommended: one type* (3.6.1).
+2. **Primary-only actions as a hard rule**, refused when saved even under
+   `Custom`? *Recommended: yes* (3.6.3).
+3. **A refused outbound message:** dropped for that peer and not queued, with
+   `Filtered` only when no peer may have it? *Recommended: yes* (3.6.4).
+4. **A role change on a running connection:** does it take effect from the
+   next message, or is the connection cut? *Recommended: next message.*
+   Queued messages the new role may not have are dropped and logged.
+5. **Preset ids:** `peer.primary` … `peer.service`, beside `readOnly` and
+   `support`, all editable as in round 2b, with `full` fixed? *Recommended:
+   yes.*
+6. **Transaction ownership, per-peer `seqNo`, 1.6 id mapping and comparison:**
+   in a later round, with copies and ignored answers until then? *Recommended:
+   later.* It is routing of transactions, not rights, and needs its own
+   tests.
+7. *(added by RoamingHub)* **Where the profiles of peers live:** in
+   `peers.json` of their own, written once from the same presets as the
+   logins file, or one store of profiles for the whole node, shared by logins
+   and peers? *Recommended: in `peers.json`* (3.6.7, point 3). The logins
+   store is one per port (§3.2), a node may dial without any port of that
+   protocol, and a peer belongs to no port.
+8. *(added by RoamingHub)* **`*` for a secondary:** refused when saved, since
+   it covers the primary's actions, or read as "everything but the primary's"
+   and shown so on the page? *Recommended: read as everything but the
+   primary's.* Explicit names and permissions of primary-only actions stay
+   refused (3.6.3), and `effectiveRights.primaryOnly` shows what is cut, so
+   the file still claims nothing the gate would not grant once read that way.
+
 ## 4. Consequence for round 1 (the door)
 
 With §3.1 and §3.2 in view, OCPP does not need an `OCPPInboundServer` of its
@@ -303,6 +665,8 @@ own. It can become a hosting on a port like OCPI, which needs these changes:
 | 2b | Login metadata: protocols, transports, authentications per login; rights profiles per protocol (presets, Custom); enforcement per message in both directions (§3.4) | WWCP_Node, WWCP_CoreData, WWCP_OCPP | sign-in and per-message refusal tests per protocol; all suites |
 | 3 | Outbound neutral: `ProtocolVersion` on entries, primary per Use, generic offline queue, `Probe`, `ReadyToSend`, `AfterSwitch`, `ReplaceNetworkingNodes`, directory migration | WWCP_Node, WWCP_CoreData, WWCP_OCPP | as above; file round-trips of old `peers.json` |
 | 4 | HTTP API and pages: `RegisterMessageServerRoutes`, `messageServer.ts` for OCPP | WWCP_Node, WWCP_OCPP, four frontends | frontend suites |
+| 5 | The apps onto the shared `MessageServer` (Achim, 2026-12-01): EMSP, CSMS (OCPI hosted on its station port), PKI, GridOperator, Modbus, each in its own session; OCPI's protocol declared once in `WWCP_OCPI_Node` | WWCP_OCPI, RoamingHub, the apps | each app's suites; RoamingHubTests |
+| 6 | Roles and rights of peers (§3.6): the node's part after round 5 (RoamingHub CLI), the OCPP part (ChargingStation CLI) | WWCP_Node, WWCP_CoreData, WWCP_OCPP, frontends | §3.6.8 |
 
 Each round is pushed to origin, git1 and git2 and pinned before the next one
 begins. The sessions "RoamingHub CLI" and "Modbus/TLS Energy Meter CLI" get
