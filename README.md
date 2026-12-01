@@ -57,6 +57,11 @@ ChargingStationCLI`. The build needs the .NET 11 SDK and Node.js: the web
 interface is built by npm and embedded into the assembly, so the station is
 one thing to deploy.
 
+On a Linux machine it runs as a systemd service that starts at boot, tells
+systemd when it is ready, restarts after a crash and keeps its files where
+systemd made room for them: [SystemdService.md](SystemdService.md) installs it,
+with the unit the program writes itself (`--systemd-unit`).
+
 
 ### Typing at it
 

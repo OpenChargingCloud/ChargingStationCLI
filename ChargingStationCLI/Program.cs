@@ -30,6 +30,7 @@ using cloud.charging.open.protocols.WWCP.Node;
 using cloud.charging.open.protocols.WWCP.Node.Certificates;
 using cloud.charging.open.protocols.WWCP.Node.CommandLine;
 using cloud.charging.open.protocols.WWCP.Node.Configuration;
+using cloud.charging.open.protocols.WWCP.Node.Systemd;
 
 #endregion
 
@@ -164,6 +165,37 @@ namespace cloud.charging.open.ChargingStation
             ]
 
         );
+
+        #endregion
+
+        #region (internal static) ServiceNeedsOf(Arguments)
+
+        /// <summary>
+        /// The switches that bring up the V2G endpoint, SDP and SLAC.
+        /// </summary>
+        private static readonly String[] V2GSwitches = [ "--v2g", "--v2g-interface", "--v2g-port", "--v2g-cert", "--v2g-loopback" ];
+
+        /// <summary>
+        /// What the systemd unit of a station started with the given switches
+        /// needs beyond every node's: SLAC on a powerline modem reads and writes
+        /// raw Ethernet frames - AF_PACKET, and CAP_NET_RAW for it -, unless
+        /// --slac-udp runs it over a simulated medium. Only for what the
+        /// command line says: V2G switched on in the configuration file alone
+        /// is not known when the unit is written.
+        /// </summary>
+        /// <param name="Arguments">The switches the unit starts the station with.</param>
+        internal static ServiceNeeds? ServiceNeedsOf(IReadOnlyList<String> Arguments)
+
+            => Arguments.Any(argument => V2GSwitches.Contains(argument, StringComparer.Ordinal)) &&
+              !Arguments.Contains("--slac-udp", StringComparer.Ordinal)
+
+                   ? new ServiceNeeds(
+                         "SLAC (--v2g) reads and writes raw Ethernet frames on the powerline modem's interface.",
+                         [ "AF_PACKET" ],
+                         [ "CAP_NET_RAW" ]
+                     )
+
+                   : null;
 
         #endregion
 
@@ -388,7 +420,7 @@ namespace cloud.charging.open.ChargingStation
             // password comes from in one of 84.
             var arguments = NodeArguments.Parse(Arguments);
 
-            if (arguments.Refused(Usage) is Int32 refused)
+            if (arguments.Refused(Usage, MoreNeeds: ServiceNeedsOf(arguments.ServiceArguments)) is Int32 refused)
                 return refused;
 
             IPPort?  kioskPort      = null;
