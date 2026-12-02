@@ -332,6 +332,13 @@ same entries.
   answered to itself. For these the catalogue gets a **condition**, a delegate
   `(peer, request) → yes / reason`, which OCPP implements. The node only calls
   it.
+  - *Decided by Achim 2026-12-02:* OCPP asks no such condition. Whoever may
+    install a certificate or a root CA may install any, and breaks its own
+    connection if it installs the wrong one. The successor's
+    `CertificateSigned` and `InstallCertificate` are name checks; that a
+    secondary installs no other certificate than a CSMS root CA stays the
+    hard rule of 3.6.3. `TriggerMessage` is answered to the one that asked by
+    the station's routing (3.6.5). The node keeps `Condition` for other uses.
 
 #### 3.6.3 What stays the primary's, whatever the list says
 
@@ -580,7 +587,8 @@ gates in the adapters are OCPP's. The node only answers `MayHandle`,
 - **OCPP 2.1 and 1.6.** Per preset:
   - an allowed and a refused request inbound (SecurityError);
   - an allowed and a held-back message outbound (not sent, not queued);
-  - a successor's `InstallCertificate` of its own and of a foreign root CA;
+  - a successor's `InstallCertificate` of a CSMS root CA, and of any other
+    certificate type (refused: 3.6.3);
   - an energy manager's `SetChargingProfile` with
     `ChargingStationExternalConstraints` and with `TxProfile`;
   - `TriggerMessage` of a secondary answered to it alone.
