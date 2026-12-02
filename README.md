@@ -59,7 +59,7 @@ one thing to deploy.
 
 On a Linux machine it runs as a systemd service that starts at boot, tells
 systemd when it is ready, restarts after a crash and keeps its files where
-systemd made room for them: [SystemdService.md](SystemdService.md) installs it,
+systemd made room for them: [docs/systemd.md](docs/systemd.md) installs it,
 with the unit the program writes itself (`--systemd-unit`).
 
 

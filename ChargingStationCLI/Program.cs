@@ -199,6 +199,75 @@ namespace cloud.charging.open.ChargingStation
 
         #endregion
 
+        #region (static) StationPortsOf(Rest) / StationListensOf(Rest, AnyAddress)
+
+        /// <summary>
+        /// The port of the switch, where the command line gives one that reads
+        /// as a port; null otherwise - the start refuses it, not the unit.
+        /// </summary>
+        private static IPPort? PortAfter(IReadOnlyList<String> Rest, String Switch)
+        {
+
+            var at = -1;
+
+            for (var i = 0; i < Rest.Count; i++)
+                if (Rest[i] == Switch)
+                    at = i;
+
+            return at >= 0 && at + 1 < Rest.Count && IPPort.TryParse(Rest[at + 1], out var port)
+                       ? port
+                       : null;
+
+        }
+
+        /// <summary>
+        /// The ports of the two listeners this station opens beside those of
+        /// every node - the display's (--kiosk-port, 2349, unless --no-kiosk)
+        /// and the local app server's (--local-app-port, 2350, unless
+        /// --no-local-app) -, for --systemd-unit: one below 1024 wants the
+        /// capability to bind it. A display port set on Configuration &gt;
+        /// Display is the file's, and not known here.
+        /// </summary>
+        /// <param name="Rest">The station's own switches the unit starts it with.</param>
+        internal static IReadOnlyList<IPPort?> StationPortsOf(IReadOnlyList<String> Rest)
+
+            => [
+                   Rest.Contains("--no-kiosk",     StringComparer.Ordinal) ? null : PortAfter(Rest, "--kiosk-port")     ?? ChargingStation.DefaultKioskPort,
+                   Rest.Contains("--no-local-app", StringComparer.Ordinal) ? null : PortAfter(Rest, "--local-app-port") ?? ChargingStation.DefaultLocalAppPort
+               ];
+
+        /// <summary>
+        /// The same two, as lines of the .socket unit of --systemd-socket, on
+        /// the addresses the station listens on without systemd: the display
+        /// where the web interface is - every address with --any, 127.0.0.1
+        /// otherwise -, the local app server on 127.0.0.1 unless
+        /// --local-app-any. Each is taken by its listener by its port.
+        /// </summary>
+        /// <param name="Rest">The station's own switches the unit starts it with.</param>
+        /// <param name="AnyAddress">Whether the node listens on every address (--any).</param>
+        internal static IReadOnlyList<String> StationListensOf(IReadOnlyList<String>  Rest,
+                                                               Boolean                AnyAddress)
+        {
+
+            var ports     = StationPortsOf(Rest);
+            var listens   = new List<String>();
+
+            if (ports[0] is IPPort display)
+                listens.Add(AnyAddress
+                                ? $"ListenStream={display}"
+                                : $"ListenStream=127.0.0.1:{display}");
+
+            if (ports[1] is IPPort app)
+                listens.Add(Rest.Contains("--local-app-any", StringComparer.Ordinal)
+                                ? $"ListenStream={app}"
+                                : $"ListenStream=127.0.0.1:{app}");
+
+            return listens;
+
+        }
+
+        #endregion
+
         #region (private static) WhatToDoAbout(Problem)
 
         /// <summary>
@@ -420,7 +489,13 @@ namespace cloud.charging.open.ChargingStation
             // password comes from in one of 84.
             var arguments = NodeArguments.Parse(Arguments);
 
-            if (arguments.Refused(Usage, MoreNeeds: ServiceNeedsOf(arguments.ServiceArguments)) is Int32 refused)
+            // The display and the local app server are this station's own
+            // listeners: their ports go into the unit and the socket unit as
+            // the web, SSH and redirect ports of every node do.
+            if (arguments.Refused(Usage,
+                                  MorePorts:    StationPortsOf(arguments.Rest),
+                                  MoreListens:  StationListensOf(arguments.Rest, arguments.AnyAddress),
+                                  MoreNeeds:    ServiceNeedsOf(arguments.ServiceArguments)) is Int32 refused)
                 return refused;
 
             IPPort?  kioskPort      = null;
