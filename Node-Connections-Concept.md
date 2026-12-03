@@ -494,6 +494,12 @@ the node:
 | `WhyPrimaryOnly(Action, Payload)` | `null`: nothing is the primary's | the hard rule of 3.6.3, with its reason |
 | `OfItsOwn` conditions | none | see below |
 
+A protocol of a message server that connects by the server's networking
+node (OCPI's) has no `ConnectingProtocol` of its own. Its
+`MessageServerProtocol` brings `Actions` and `PeerPresets`, and the
+`MessageConnecting` the server gives the node hands them on (WWCP_Node
+5881a02). Nothing is the primary's there: that rule is OCPP's.
+
 - **Qualifiers.** `ActionPermission` (WWCP_CoreData) gets `Qualifier`, for
   example the purpose `ChargingStationExternalConstraints` of a
   `SetChargingProfile` entry, which its `Where` already matches.
@@ -697,6 +703,14 @@ Since then, beyond the rounds (Achim, 2026-12-02): a peer whose only endpoint
 gave a final answer (401, 400, 404, an SSH login refused, a back end never
 reached) is dialled again after five minutes, then after twice as long, an
 hour at most (WWCP_Node d916b69).
+
+The EMSP's part, beyond the table (Achim, 2026-12-02): a CPO as a peer of
+the EMSP is held to rights read with the catalogue of OCPI.
+`OCPIMessageServer.Protocol` hands on the presets of the peers (WWCP_OCPI
+12c92aba). The EMSP brings `peer.observer` and `peer.service`, both with
+every right as before (EMSP 8a61aa1, EMSPCLI 0b3f7f3). The node makes a
+CPO it connects to by itself (`AutoConnect`) an Observer and any other a
+Service; Primary is OCPP's alone.
 
 Each round is pushed to origin, git1 and git2 and pinned before the next one
 begins. The sessions "RoamingHub CLI" and "Modbus/TLS Energy Meter CLI" get
