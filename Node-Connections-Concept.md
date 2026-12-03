@@ -709,7 +709,12 @@ connectivity first), with their details in [TODO.md](TODO.md):
 The CSMS speaks only OCPP 2.1 to stations so far: its configuration takes
 "ocpp1.6", but a station of OCPP 1.6 gets HTTP 400 with no log line.
 *Decided by Achim 2026-12-03:* the CSMS keeps taking "ocpp1.6" at start and
-supports stations of OCPP 1.6; the CSMS CLI session does the work.
+supports stations of OCPP 1.6; the CSMS CLI session does the work. Done the
+same day (WWCP_OCPP 94a258d6, CSMS 0430741, CSMSCLI dfe67e3): cards by the
+tokens of the roaming partners, connector n as EVSE n, CSRs to its PKI, and
+"ocpp1.6" offered where the file names no subprotocols. GetCertificateStatus,
+SignSSHKey, the overlay network and key pins stay OCPP 2.1 only, as 1.6 has
+no message for them.
 
 Since then, beyond the rounds (Achim, 2026-12-02): a peer whose only endpoint
 gave a final answer (401, 400, 404, an SSH login refused, a back end never
