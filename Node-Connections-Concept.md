@@ -702,7 +702,9 @@ connectivity first), with their details in [TODO.md](TODO.md):
 Since then, beyond the rounds (Achim, 2026-12-02): a peer whose only endpoint
 gave a final answer (401, 400, 404, an SSH login refused, a back end never
 reached) is dialled again after five minutes, then after twice as long, an
-hour at most (WWCP_Node d916b69).
+hour at most (WWCP_Node d916b69). Saved while it waits, changed or not, it is
+dialled at once: somebody who set it right at the far end does not wait for
+the while (Achim, 2026-12-03; WWCP_Node 68dfdf6).
 
 The EMSP's part, beyond the table (Achim, 2026-12-02): a CPO as a peer of
 the EMSP is held to rights read with the catalogue of OCPI.
