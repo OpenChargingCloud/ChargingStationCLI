@@ -1,6 +1,6 @@
 # Node connections: ports, protocols and outbound connections in WWCP_Node
 
-Draft 0.3, 2026-12-02. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; §3.6 (roles and rights of peers) added, its eight questions decided by Achim 2026-12-01 as recommended; rounds 1 to 4A done, round 5 begun.
+Draft 0.4, 2026-12-03. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; §3.6 (roles and rights of peers) added, its eight questions decided by Achim 2026-12-01 as recommended; **rounds 1 to 6 done** (round 6 on 2026-12-02). What was put back for later is listed in [TODO.md](TODO.md) (§5).
 
 ## 1. Why
 
@@ -260,12 +260,16 @@ When: the per-protocol filter at sign-in comes with round 2, because it only
 matters once a port hosts several protocols. The rights profiles and their
 enforcement form their own round 2b, right after it.
 
-Still open, for round 2b:
+Decided in round 2b (WWCP_Node 11c746d, WWCP_OCPP 3003f1fb):
 
-- whether the presets are fixed or editable per node;
-- how a login's rights show on the page and in the OCPP Device Model;
-- whether a running connection whose rights shrink is cut or only restricted
-  from the next message.
+- **Presets editable per node.** What a protocol brings is written into the
+  logins file once and is the node's from then on; `full` every protocol
+  has, and it is not changed. A login without rights keeps `full`.
+- **Shown on the logins page and in the HTTP API**, which choose a profile
+  and the protocols per login and group and edit the profiles; the
+  `partners` command says them. They are not shown in the OCPP Device Model.
+- **A change holds from the next message**; the connection is not cut. A
+  login whose protocol is taken away is let go of.
 
 ### 3.5 What OCPP keeps
 
@@ -675,6 +679,24 @@ own. It can become a hosting on a port like OCPI, which needs these changes:
 | 4 | HTTP API and pages: `RegisterMessageServerRoutes`, `messageServer.ts` for OCPP | WWCP_Node, WWCP_OCPP, four frontends | frontend suites |
 | 5 | The apps onto the shared `MessageServer` (Achim, 2026-12-01): EMSP, CSMS (OCPI hosted on its station port), PKI, GridOperator, Modbus, each in its own session; OCPI's protocol declared once in `WWCP_OCPI_Node` | WWCP_OCPI, RoamingHub, the apps | each app's suites; RoamingHubTests |
 | 6 | Roles and rights of peers (§3.6): the node's part after round 5 (RoamingHub CLI), the OCPP part (ChargingStation CLI) | WWCP_Node, WWCP_CoreData, WWCP_OCPP, frontends | §3.6.8 |
+
+All six rounds are done (2026-12-02), pinned in ChargingStationCLI b5e02ed
+and RoamingHubCLI d8c3639. Put back for later by Achim (2026-12-02, basic
+connectivity first), with their details in [TODO.md](TODO.md):
+
+- the inbound SEND messages of OCPP 2.1, not yet held to the rights (§3.4,
+  §3.6.4);
+- `Probe` neutral of OCPP (the rest of round 3);
+- transactions with several back ends (§3.6.5, question 6 of §3.6.9): the
+  older CSMS always owns the transaction; `seqNo` per peer, the
+  `transactionId` mapping of OCPP 1.6 and the answers of secondaries are
+  open;
+- the station's Peers tab seen live.
+
+Since then, beyond the rounds (Achim, 2026-12-02): a peer whose only endpoint
+gave a final answer (401, 400, 404, an SSH login refused, a back end never
+reached) is dialled again after five minutes, then after twice as long, an
+hour at most (WWCP_Node d916b69).
 
 Each round is pushed to origin, git1 and git2 and pinned before the next one
 begins. The sessions "RoamingHub CLI" and "Modbus/TLS Energy Meter CLI" get

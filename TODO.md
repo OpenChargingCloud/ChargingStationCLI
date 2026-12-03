@@ -31,9 +31,6 @@ entries agreed with RoamingHub. Round 6 itself is done
   and the profile editor of `peers.json` (WWCP_Node `peersPanel`, shown by the station
   under Configuration > Connections > Peers). So far proved by the API test
   `ThePageOfTheConnections_IsHandedWhatEachPeerMayDo` and WWCP_Node's `peers.test.ts`.
-- **Node-Connections-Concept.md brought up to date**: its status line still says
-  "rounds 1 to 4A done, round 5 begun", and 3.4 still lists three questions "open, for
-  round 2b" that were decided since.
 
 The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxRefresh`,
 `DelayAsymmetry`/`DelayVarAsymmetry`, `SignedResponses` and the group's `Preflight` -
