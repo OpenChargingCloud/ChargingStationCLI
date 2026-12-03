@@ -6,7 +6,8 @@ Work that was decided to come later. Each entry says where its details are.
 
 Put back by Achim on 2026-12-02: basic connectivity comes first; the SEND gate and `Probe`
 entries agreed with RoamingHub. Round 6 itself is done
-(superproject b5e02ed).
+(superproject b5e02ed). `Probe` neutral came on 2026-12-03 (WWCP_OCPP 52798f7f,
+WWCP_Node 1ad9ef4).
 
 - **Inbound SEND messages of OCPP 2.1 are not held to the rights** (3.4, 3.6.4).
   In WWCP_OCPPv2.1 `OCPPAdapter/Incoming/OCPPWebSocketAdapterIN.cs` only requests pass
@@ -15,10 +16,6 @@ entries agreed with RoamingHub. Round 6 itself is done
   profile of its login or peer. A login or peer whose profile does not allow a SEND
   action can still send it. OCPP 1.6 has no SEND. Needs a test red before, green after,
   for JSON and binary SEND.
-- **`Probe` neutral** (the rest of round 3, 3.3). `ConnectingProtocol.Probe` in WWCP_Node
-  `Connecting/ConnectingProtocol.cs` still returns a `HeartbeatProbe` itself when
-  `Use == OCPP`. `OCPPConnecting` overrides `Probe` first (WWCP_OCPP), then RoamingHub
-  removes the special case from the node.
 - **Transactions with several back ends** (3.6.5, question 6 of 3.6.9): who owns a
   transaction, `seqNo` per peer, the per-peer `transactionId` mapping of OCPP 1.6 and
   the comparison of recorded answers of secondaries (EVQITransport 11.4.6). Until then

@@ -692,7 +692,6 @@ connectivity first), with their details in [TODO.md](TODO.md):
 
 - the inbound SEND messages of OCPP 2.1, not yet held to the rights (§3.4,
   §3.6.4);
-- `Probe` neutral of OCPP (the rest of round 3);
 - transactions with several back ends (§3.6.5, question 6 of §3.6.9): the
   older CSMS always owns the transaction; `seqNo` per peer, the
   `transactionId` mapping of OCPP 1.6 and the answers of secondaries are
@@ -704,7 +703,10 @@ gave a final answer (401, 400, 404, an SSH login refused, a back end never
 reached) is dialled again after five minutes, then after twice as long, an
 hour at most (WWCP_Node d916b69). Saved while it waits, changed or not, it is
 dialled at once: somebody who set it right at the far end does not wait for
-the while (Achim, 2026-12-03; WWCP_Node 68dfdf6).
+the while (Achim, 2026-12-03; WWCP_Node 68dfdf6). `Probe` neutral, the rest
+of round 3: OCPP's connecting says the Heartbeat a connection test asks, and
+the node asks nothing of its own (2026-12-03; WWCP_OCPP 52798f7f, WWCP_Node
+1ad9ef4).
 
 The EMSP's part, beyond the table (Achim, 2026-12-02): a CPO as a peer of
 the EMSP is held to rights read with the catalogue of OCPI.
