@@ -1,6 +1,6 @@
 # Node connections: ports, protocols and outbound connections in WWCP_Node
 
-Draft 0.4, 2026-12-03. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; §3.6 (roles and rights of peers) added, its eight questions decided by Achim 2026-12-01 as recommended; **rounds 1 to 6 done** (round 6 on 2026-12-02). What was put back for later is listed in [TODO.md](TODO.md) (§5).
+Draft 0.5, 2026-12-03. Status: the six questions of §6 decided by Achim as recommended, with §3.4 added; §3.6 (roles and rights of peers) added, its eight questions decided by Achim 2026-12-01 as recommended; **rounds 1 to 6 done** (round 6 on 2026-12-02). What was put back for later is listed in [TODO.md](TODO.md) (§5).
 
 ## 1. Why
 
@@ -27,6 +27,8 @@ This paper answers that question. It was agreed in outline with the sessions
 and "Modbus/TLS Energy Meter CLI" (InboundServer, StreamServer f286c41).
 
 ## 2. What exists today (origin/master, 2026-11-30)
+
+*As it was before the rounds; for what changed see §5.*
 
 ### 2.1 Inbound
 
@@ -287,8 +289,10 @@ Round 2b holds a **login** (someone who connects to us) to a rights profile.
 This section does the same for a **peer** (someone we dial): a CSMS, a Local
 Controller, an energy manager, a service back end. EVQITransport §11.3.3
 defines the roles and the two allow-lists. `peers.json` already stores both
-(`PeerEntry.Role` and `PeerEntry.Rights`, P6), but nothing enforces them yet.
-Today every connected peer can ask everything and is sent everything.
+(`PeerEntry.Role` and `PeerEntry.Rights`, P6). Before round 6 nothing enforced
+them, and every connected peer could ask everything and was sent everything.
+Since round 6 they are enforced in both directions; the one gap left is the
+inbound SEND messages of OCPP 2.1 ([TODO.md](TODO.md)).
 
 #### 3.6.1 One kind of profile for logins and peers
 
@@ -391,8 +395,8 @@ What a refusal does:
   what that peer may be sent, so a later role change never releases old
   messages to a peer that was not meant to have them.
 - **A role change** (`AfterSwitch`, page, API) takes effect from the next
-  message. It is the same answer as for logins (open question 3 of §3.4,
-  proposed here as Q4).
+  message. It is the same answer as for logins: decided in round 2b for
+  logins and as Q4 of §3.6.9 for peers, both "from the next message".
 
 #### 3.6.5 Routing that the rights imply
 
@@ -687,7 +691,11 @@ own. It can become a hosting on a port like OCPI, which needs these changes:
 | 6 | Roles and rights of peers (§3.6): the node's part after round 5 (RoamingHub CLI), the OCPP part (ChargingStation CLI) | WWCP_Node, WWCP_CoreData, WWCP_OCPP, frontends | §3.6.8 |
 
 All six rounds are done (2026-12-02), pinned in ChargingStationCLI b5e02ed
-and RoamingHubCLI d8c3639. Put back for later by Achim (2026-12-02, basic
+and RoamingHubCLI d8c3639. The CSMS: round 5, OCPI hosted on its station
+port, up to CSMSCLI c7b33bd; round 6, OCPP part, CSMSCLI 456e281; its
+interop tests of a station that dials it fd85512, a station turned away
+that dials again 2f0c9b2, and a waiting connection saved as it is that is
+dialled at once 3d2f6f4. Put back for later by Achim (2026-12-02, basic
 connectivity first), with their details in [TODO.md](TODO.md):
 
 - the inbound SEND messages of OCPP 2.1, not yet held to the rights (§3.4,
@@ -697,6 +705,11 @@ connectivity first), with their details in [TODO.md](TODO.md):
   `transactionId` mapping of OCPP 1.6 and the answers of secondaries are
   open;
 - the station's Peers tab seen live.
+
+The CSMS speaks only OCPP 2.1 to stations so far: its configuration takes
+"ocpp1.6", but a station of OCPP 1.6 gets HTTP 400 with no log line.
+*Decided by Achim 2026-12-03:* the CSMS keeps taking "ocpp1.6" at start and
+supports stations of OCPP 1.6; the CSMS CLI session does the work.
 
 Since then, beyond the rounds (Achim, 2026-12-02): a peer whose only endpoint
 gave a final answer (401, 400, 404, an SSH login refused, a back end never
