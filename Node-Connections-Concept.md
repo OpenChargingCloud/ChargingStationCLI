@@ -698,13 +698,10 @@ that dials again 2f0c9b2, and a waiting connection saved as it is that is
 dialled at once 3d2f6f4. Put back for later by Achim (2026-12-02, basic
 connectivity first), with their details in [TODO.md](TODO.md):
 
-- the inbound SEND messages of OCPP 2.1, not yet held to the rights (§3.4,
-  §3.6.4);
 - transactions with several back ends (§3.6.5, question 6 of §3.6.9): the
   older CSMS always owns the transaction; `seqNo` per peer, the
   `transactionId` mapping of OCPP 1.6 and the answers of secondaries are
-  open;
-- the station's Peers tab seen live.
+  open.
 
 The CSMS speaks only OCPP 2.1 to stations so far: its configuration takes
 "ocpp1.6", but a station of OCPP 1.6 gets HTTP 400 with no log line.
@@ -724,7 +721,14 @@ dialled at once: somebody who set it right at the far end does not wait for
 the while (Achim, 2026-12-03; WWCP_Node 68dfdf6). `Probe` neutral, the rest
 of round 3: OCPP's connecting says the Heartbeat a connection test asks, and
 the node asks nothing of its own (2026-12-03; WWCP_OCPP 52798f7f, WWCP_Node
-1ad9ef4).
+1ad9ef4). The rest of the node's special cases of OCPP went the same way:
+whether a peer is ready once connected, what is sent when it is, security
+events, who is in charge without a role, the names beside a connection's own,
+what moves with the primary, the overlay network and whom a server over SSH
+does not know are asked of the protocol (WWCP_Node 84da505, WWCP_OCPP e727f05a);
+what is left is in [TODO.md](TODO.md). Inbound SEND messages are held to the
+rights in OCPP 2.1 (WWCP_OCPP 92c68e7e) and 1.6 (9ad83a71), and the station's
+Peers tab was seen live (2026-12-03).
 
 The EMSP's part, beyond the table (Achim, 2026-12-02): a CPO as a peer of
 the EMSP is held to rights read with the catalogue of OCPI.
