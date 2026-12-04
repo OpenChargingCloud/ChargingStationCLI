@@ -11,7 +11,8 @@ WWCP_Node 1ad9ef4). The same day came the SEND gate - OCPP 2.1 in WWCP_OCPP 92c6
 (EMSP CLI session), OCPP 1.6 in WWCP_OCPP 9ad83a71 -, the node's other special cases of
 OCPP moved into `OCPPConnecting` (WWCP_Node 84da505, WWCP_OCPP e727f05a), and the Peers tab
 was seen live. The two small things found there went on 2026-12-04: "an Observer", in the
-node's sentences of a role too (WWCP_Node a09a10e, WWCP_OCPP 16e24476), and an entry of the rights
+node's sentences of a role too (WWCP_Node a09a10e and b352807, WWCP_OCPP 16e24476 and
+cf708259), and an entry of the rights
 breaks after its colon, so the table of the rights profiles fits its card at 1280 px.
 
 - **Transactions with several back ends** (3.6.5, question 6 of 3.6.9): who owns a
@@ -22,6 +23,7 @@ breaks after its colon, so the table of the rights profiles fits its card at 128
   the same priority, so with several back ends one always comes first and owns the
   transaction. Still open: what follows for `seqNo` per peer, the `transactionId`
   mapping of OCPP 1.6 and the answers of secondaries.
+
 The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxRefresh`,
 `DelayAsymmetry`/`DelayVarAsymmetry`, `SignedResponses` and the group's `Preflight` -
 came on 2026-11-07; see [NTS-DeviceModel-Concept.md](NTS-DeviceModel-Concept.md), tables
