@@ -67,13 +67,13 @@ directory is everything the station needs. Use `--runtime linux-arm64` for a
 target needs the .NET 11 runtime installed for the whole system.
 
 Copy the directory to `/opt/chargingstationcli` on the target, so that the
-program is `/opt/chargingstationcli/ChargingStationCLI` - the path the unit
+program is `/opt/chargingstationcli/cloud.charging.open.ChargingStation` - the path the unit
 starts:
 
 ```
 sudo mkdir -p /opt/chargingstationcli
 sudo cp -r publish/chargingstationcli/. /opt/chargingstationcli/
-sudo chmod +x /opt/chargingstationcli/ChargingStationCLI
+sudo chmod +x /opt/chargingstationcli/cloud.charging.open.ChargingStation
 ```
 
 `/opt/chargingstationcli` is read-only for the service: the station writes
@@ -97,7 +97,7 @@ Give `--systemd-unit` the command line the service is to start with. The
 program writes the unit to its output and exits, without starting:
 
 ```
-sudo /opt/chargingstationcli/ChargingStationCLI --systemd-unit --authorize-ssh-key root=/etc/chargingstationcli/you.pub | sudo tee /etc/systemd/system/chargingstationcli.service
+sudo /opt/chargingstationcli/cloud.charging.open.ChargingStation --systemd-unit --authorize-ssh-key root=/etc/chargingstationcli/you.pub | sudo tee /etc/systemd/system/chargingstationcli.service
 ```
 
 Every switch beside `--systemd-unit` ends up in `ExecStart=`: `--any` to be
@@ -122,7 +122,7 @@ hands them to the station when it starts it (socket activation):
 Give `--systemd-socket` the same command line as `--systemd-unit`:
 
 ```
-sudo /opt/chargingstationcli/ChargingStationCLI --systemd-socket --authorize-ssh-key root=/etc/chargingstationcli/you.pub | sudo tee /etc/systemd/system/chargingstationcli.socket
+sudo /opt/chargingstationcli/cloud.charging.open.ChargingStation --systemd-socket --authorize-ssh-key root=/etc/chargingstationcli/you.pub | sudo tee /etc/systemd/system/chargingstationcli.socket
 ```
 
 The socket unit lists every port the command line says, on the address the

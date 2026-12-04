@@ -255,7 +255,7 @@ jobs:
         run: |
           set -u
           tmp="$(mktemp -d)"
-          dotnet ChargingStationCLI/bin/Release/net11.0/ChargingStationCLI.dll \
+          dotnet ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll \
               --port      18126 \
               --ssh-port  22126 \
               --accounts  "$tmp/accounts" \
@@ -351,7 +351,7 @@ jobs:
       # control: the entry assembly loads, its arguments parse, it exits 0.
       - name: The station runs (Windows)
         if: runner.os == 'Windows'
-        run: dotnet ChargingStationCLI/bin/Release/net11.0/ChargingStationCLI.dll --help
+        run: dotnet ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll --help
 
       # TRX keeps, per test: outcome, duration, error message, stack trace, and
       # the reason an Assert.Ignore gave — which never reaches the console.

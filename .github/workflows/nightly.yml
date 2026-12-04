@@ -186,7 +186,7 @@ jobs:
         run: |
           set -u
           tmp="$(mktemp -d)"
-          dotnet ChargingStationCLI/bin/Release/net11.0/ChargingStationCLI.dll \
+          dotnet ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll \
               --port      18126 \
               --ssh-port  22126 \
               --accounts  "$tmp/accounts" \
