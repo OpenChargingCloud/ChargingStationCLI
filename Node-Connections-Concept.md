@@ -738,9 +738,35 @@ therefore carry nothing yet.
   its next start.
 - An owner no longer there hands over to the primary now (item 4).
 
-Open: round T1b, the periodic `MeterValues` (item 2). The station does not
-wire the `SampledDataCtrlr` of WWCP_OCPPv2.1_ChargingStation yet, nor the
-1.6 key `MeterValueSampleInterval`. Then round T2.
+Round T1b on 2026-12-05 (WWCP_OCPP f6e6f7f8, ChargingStation d762203), the
+periodic meter values of item 2:
+
+- **One setting**, `meterValues` in the configuration file:
+  - `interval` in seconds, 0 (the default) for none;
+  - `measurands`, by default `Energy.Active.Import.Register`. Totals only,
+    out of `Energy.Active.Import.Register`, `Energy.Active.Export.Register`,
+    `Power.Active.Import`, `Current.Import`, `Voltage` and `Frequency`.
+- **Said four ways**, each written back into the file and changed by whoever
+  may edit `meters`:
+  - OCPP 1.6: `MeterValueSampleInterval` and `MeterValuesSampledData`
+    (`MeterValuesSampledDataMaxLength` read-only);
+  - OCPP 2.1: `SampledDataCtrlr`'s `TxUpdatedInterval` and
+    `TxUpdatedMeasurands` (the other variables read-only);
+  - the Meters page and `/api/v1/configuration/meterValues`;
+  - `metervalues` at the console.
+- **While a transaction runs**, its owner is told the meter of its EVSE as
+  last read, every interval:
+  - 2.1: `TransactionEvent` `Updated` with `MeterValuePeriodic`,
+    `Sample.Periodic` and the `seqNo` counted when queued;
+  - 1.6: `MeterValues` with the mapped `transactionId`.
+
+  A meter not read since the last sample sends nothing. A changed interval
+  applies to running transactions at once, and nothing goes after the end.
+- **WWCP_OCPP**: `SampledDataCtrlr` takes an `ISampledDataSource`, as
+  the ModbusTLS controller takes its source. The three 1.6 keys are judged as
+  the `SampledDataCtrlr` component.
+
+Open: round T2.
 
 ## 4. Consequence for round 1 (the door)
 

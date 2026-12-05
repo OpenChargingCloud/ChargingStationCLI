@@ -21,10 +21,11 @@ breaks after its colon, so the table of the rights profiles fits its card at 128
   owner, the primary, with start and end readings and the OCMF document at the end,
   the owner, `seqNo` per peer and the 1.6 id mapping on disk. A secondary allowed
   `session:run` gets nothing yet.
-  - Round T1b: periodic `MeterValues` only where their interval is set -
-    `SampledDataTxUpdatedInterval` of the `SampledDataCtrlr` (in
-    WWCP_OCPPv2.1_ChargingStation, not wired into the station yet) and the 1.6 key
-    `MeterValueSampleInterval`; none by default.
+  - Round T1b is built (WWCP_OCPP f6e6f7f8, ChargingStation d762203): periodic meter
+    values while a transaction runs, none by default. It is one setting `meterValues`
+    (interval and measurands), said as 1.6 `MeterValueSampleInterval`/`MeterValuesSampledData`,
+    2.1 `SampledDataCtrlr` `TxUpdatedInterval`/`TxUpdatedMeasurands`, on the Meters
+    page, over the API and as `metervalues` at the console.
   - Round T2: the copies to secondaries - `seqNo` counted when queued, copies only of
     transactions that start afterwards, 1.6 ids put in when sent, translation across
     versions, the token status compared and kept 30 days, shown in the Peers tab.
