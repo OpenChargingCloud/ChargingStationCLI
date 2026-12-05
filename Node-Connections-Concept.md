@@ -291,8 +291,9 @@ Controller, an energy manager, a service back end. EVQITransport §11.3.3
 defines the roles and the two allow-lists. `peers.json` already stores both
 (`PeerEntry.Role` and `PeerEntry.Rights`, P6). Before round 6 nothing enforced
 them, and every connected peer could ask everything and was sent everything.
-Since round 6 they are enforced in both directions; the one gap left is the
-inbound SEND messages of OCPP 2.1 ([TODO.md](TODO.md)).
+Since round 6 they are enforced in both directions, the inbound SEND
+messages included: they are held to the login gate of 3.6.4 as requests
+are, in OCPP 2.1 (WWCP_OCPP 92c68e7e) and 1.6 (9ad83a71); see section 5.
 
 #### 3.6.1 One kind of profile for logins and peers
 
