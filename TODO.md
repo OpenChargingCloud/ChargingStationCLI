@@ -16,13 +16,15 @@ cf708259), and an entry of the rights
 breaks after its colon, so the table of the rights profiles fits its card at 1280 px.
 
 - **Transactions with several back ends** (3.6.5, question 6 of 3.6.9): decided by
-  Achim on 2026-12-05, all eleven questions of 3.6.10 as recommended; nothing of it is
-  built yet. The station sends no transaction over OCPP so far - only `Authorize`, to
-  the primary -, so a secondary allowed `session:run` gets nothing yet.
-  - Round T1: transactions over OCPP with one back end - start and end readings, the
-    OCMF document at the end, periodic `MeterValues` only where their interval is
-    set -, with the owner, `seqNo` per peer and the 1.6 id mapping in the data model
-    and on disk from the start.
+  Achim on 2026-12-05, all eleven questions of 3.6.10 as recommended. Round T1a is
+  built (WWCP_OCPP c31f3cdb, ChargingStation f282697): a session is a transaction told to its
+  owner, the primary, with start and end readings and the OCMF document at the end,
+  the owner, `seqNo` per peer and the 1.6 id mapping on disk. A secondary allowed
+  `session:run` gets nothing yet.
+  - Round T1b: periodic `MeterValues` only where their interval is set -
+    `SampledDataTxUpdatedInterval` of the `SampledDataCtrlr` (in
+    WWCP_OCPPv2.1_ChargingStation, not wired into the station yet) and the 1.6 key
+    `MeterValueSampleInterval`; none by default.
   - Round T2: the copies to secondaries - `seqNo` counted when queued, copies only of
     transactions that start afterwards, 1.6 ids put in when sent, translation across
     versions, the token status compared and kept 30 days, shown in the Peers tab.

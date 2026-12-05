@@ -420,9 +420,9 @@ The rules for copies of transactions to secondaries are a **later round**
 - the per-peer `transactionId` mapping of 1.6;
 - recorded answers of secondaries for comparison (§11.4.6).
 
-They are decided in 3.6.10. Until they are built the station sends no
-transaction over OCPP at all, so a secondary allowed `session:run` gets
-nothing yet.
+They are decided in 3.6.10. Since round T1a (WWCP_OCPP c31f3cdb, ChargingStation
+f282697) the station tells its transactions to their owner, the primary; the
+copies are round T2, so a secondary allowed `session:run` gets nothing yet.
 
 #### 3.6.6 Where it lives
 
@@ -720,6 +720,26 @@ therefore carry nothing yet.
     and `AuthorizeFallback`.
 11. **The station only.** A Local Controller or a Gateway forwards its
     stations' transactions to its primary, as before.
+
+**Built.** Round T1a on 2026-12-05 (WWCP_OCPP c31f3cdb, ChargingStation f282697):
+
+- A session is a transaction, told to the OCPP connection that was primary
+  when it began: `TransactionEvent` `Started` and `Ended` with `seqNo`
+  in 2.1, `StartTransaction` and `StopTransaction` with the mapped
+  `transactionId` in 1.6.
+- Start and end carry the readings of the EVSE meter. Where it signs, the
+  end waits for it and carries its signed reading and its OCMF document.
+- Owner, `seqNo` per peer, the 1.6 id and the token status answered are
+  kept in `transactions.json` beside the configuration.
+- The messages wait in the node's offline queue (WWCP_OCPP `QueueAsync`,
+  `SendQueued`): held until Accepted, in order, tried again.
+- A transaction running when the station stopped ends as `PowerLoss` at
+  its next start.
+- An owner no longer there hands over to the primary now (item 4).
+
+Open: round T1b, the periodic `MeterValues` (item 2). The station does not
+wire the `SampledDataCtrlr` of WWCP_OCPPv2.1_ChargingStation yet, nor the
+1.6 key `MeterValueSampleInterval`. Then round T2.
 
 ## 4. Consequence for round 1 (the door)
 
