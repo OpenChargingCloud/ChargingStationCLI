@@ -32,12 +32,26 @@ B.8, B.9 and B.13.
 ## What the node still knows of OCPP by name (Node-Connections-Concept.md 3.3)
 
 What it decided by `ConnectionUse.OCPP` is asked of the protocol since WWCP_Node 84da505.
-Left, as hooks the station and the local controller override or as rules of the store:
+The rest went on 2026-12-05 (WWCP_Node 8317241, WWCP_OCPP 9c39bcc8, and the store's rules
+in ChargingStation d7eed16, LocalController a63e439, CSMS 6ebd8f9, Gateway a87fad0, EMSP
+bea161a, RoamingHub 0e64520, GridOperator 2c488f8, PKI ccbfb1f, ModbusTLSEnergyMeter
+a85dcde; superproject e07e980). Nothing of this section is left:
 
-- `WWCPNode.FlushOfflineQueueOf(OCPPVersion)` and `QueueSecurityEvent(OCPPVersion, ...)`,
-  which OCPP's connecting calls; the station and the LC override them.
-- `WWCPNode.FarEndNameOf` falls back to "CSMS" / "CentralSystem" (the LC overrides it).
-- `ConnectionStore` and `ConnectionRules`: the primary is OCPP's alone (decided), a
-  `RemoteNodeId` only for OCPP, the OCPP 1.6 switch.
-- A connection test made of a URL alone answers under the key "ocpp".
-- `WWCPNode.Connecting` is OCPP's connecting.
+- Done: `FlushOfflineQueueOf(OCPPVersion)` and `QueueSecurityEvent(OCPPVersion, ...)` are
+  hooks of `OCPPConnecting`, no longer of `WWCPNode`. The station and the LC override
+  them in their own connecting.
+- Done: what the far end of a connection answers to is the protocol's
+  (`ConnectingProtocol.FarEndNameOf`): OCPP's says "CSMS", in OCPP 1.6 "CentralSystem".
+  Where a protocol has none, the routing is told nothing.
+- Done: `ConnectionRules` says what the protocols say of their connections:
+  - `PrimaryByItself`: whose back end is the primary by itself;
+  - `RoutesOver`: over what a node beyond the other end is reached, which decides
+    which connections may carry a `RemoteNodeId`;
+  - `Versions`: which versions are spoken. This replaces the switch `OCPP1_6`.
+
+  `OCPPConnecting.Rules` gives OCPP's rules, and a kind narrows them with `with { ... }`.
+  The rules are given in the constructor of `ConnectionStore`, so the first read of the
+  files holds to them.
+- Done: a connection test answers under the key of its connection's protocol, and only
+  over a connection.
+- Done: `WWCPNode.Connecting` is gone; the node asks `ConnectingOf(Use)`.

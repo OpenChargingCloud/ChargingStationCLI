@@ -725,10 +725,20 @@ the node asks nothing of its own (2026-12-03; WWCP_OCPP 52798f7f, WWCP_Node
 whether a peer is ready once connected, what is sent when it is, security
 events, who is in charge without a role, the names beside a connection's own,
 what moves with the primary, the overlay network and whom a server over SSH
-does not know are asked of the protocol (WWCP_Node 84da505, WWCP_OCPP e727f05a);
-what is left is in [TODO.md](TODO.md). Inbound SEND messages are held to the
-rights in OCPP 2.1 (WWCP_OCPP 92c68e7e) and 1.6 (9ad83a71), and the station's
-Peers tab was seen live (2026-12-03).
+does not know are asked of the protocol (WWCP_Node 84da505, WWCP_OCPP e727f05a).
+Inbound SEND messages are held to the rights in OCPP 2.1 (WWCP_OCPP 92c68e7e)
+and 1.6 (9ad83a71), and the station's Peers tab was seen live (2026-12-03).
+
+What was left went on 2026-12-05 (WWCP_Node 8317241, WWCP_OCPP 9c39bcc8):
+
+- the queue and security-event hooks are `OCPPConnecting`'s;
+- the far end's name is the protocol's;
+- the connection test's key is its protocol's;
+- `WWCPNode.Connecting` is gone;
+- whose back end is the primary by itself, over what a node beyond is reached,
+  and which versions are spoken are rules of the store: `ConnectionRules`
+  `PrimaryByItself`, `RoutesOver` and `Versions`. The store is given them when
+  it is made, and OCPP's are `OCPPConnecting.Rules`.
 
 The EMSP's part, beyond the table (Achim, 2026-12-02): a CPO as a peer of
 the EMSP is held to rights read with the catalogue of OCPI.
@@ -736,7 +746,8 @@ the EMSP is held to rights read with the catalogue of OCPI.
 12c92aba). The EMSP brings `peer.observer` and `peer.service`, both with
 every right as before (EMSP 8a61aa1, EMSPCLI 0b3f7f3). The node makes a
 CPO it connects to by itself (`AutoConnect`) an Observer and any other a
-Service; Primary is OCPP's alone.
+Service; a primary by itself is OCPP's alone, as `OCPPConnecting.Rules` says
+(`ConnectionRules.PrimaryByItself`, 2026-12-05).
 
 Each round is pushed to origin, git1 and git2 and pinned before the next one
 begins. The sessions "RoamingHub CLI" and "Modbus/TLS Energy Meter CLI" get
