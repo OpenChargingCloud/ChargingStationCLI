@@ -15,14 +15,17 @@ node's sentences of a role too (WWCP_Node a09a10e and b352807, WWCP_OCPP 16e2447
 cf708259), and an entry of the rights
 breaks after its colon, so the table of the rights profiles fits its card at 1280 px.
 
-- **Transactions with several back ends** (3.6.5, question 6 of 3.6.9): who owns a
-  transaction, `seqNo` per peer, the per-peer `transactionId` mapping of OCPP 1.6 and
-  the comparison of recorded answers of secondaries (EVQITransport 11.4.6). Until then
-  a secondary allowed `session:run` gets copies, and its answers are logged and ignored.
-  *Decided by Achim 2026-12-02:* there is always an "older" CSMS, never two of exactly
-  the same priority, so with several back ends one always comes first and owns the
-  transaction. Still open: what follows for `seqNo` per peer, the `transactionId`
-  mapping of OCPP 1.6 and the answers of secondaries.
+- **Transactions with several back ends** (3.6.5, question 6 of 3.6.9): decided by
+  Achim on 2026-12-05, all eleven questions of 3.6.10 as recommended; nothing of it is
+  built yet. The station sends no transaction over OCPP so far - only `Authorize`, to
+  the primary -, so a secondary allowed `session:run` gets nothing yet.
+  - Round T1: transactions over OCPP with one back end - start and end readings, the
+    OCMF document at the end, periodic `MeterValues` only where their interval is
+    set -, with the owner, `seqNo` per peer and the 1.6 id mapping in the data model
+    and on disk from the start.
+  - Round T2: the copies to secondaries - `seqNo` counted when queued, copies only of
+    transactions that start afterwards, 1.6 ids put in when sent, translation across
+    versions, the token status compared and kept 30 days, shown in the Peers tab.
 
 The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxRefresh`,
 `DelayAsymmetry`/`DelayVarAsymmetry`, `SignedResponses` and the group's `Preflight` -

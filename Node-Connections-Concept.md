@@ -420,8 +420,9 @@ The rules for copies of transactions to secondaries are a **later round**
 - the per-peer `transactionId` mapping of 1.6;
 - recorded answers of secondaries for comparison (§11.4.6).
 
-Until then a secondary allowed `session:run` gets the messages as copies, and
-its answers are logged and otherwise ignored.
+They are decided in 3.6.10. Until they are built the station sends no
+transaction over OCPP at all, so a secondary allowed `session:run` gets
+nothing yet.
 
 #### 3.6.6 Where it lives
 
@@ -656,6 +657,69 @@ gates in the adapters are OCPP's. The node only answers `MayHandle`,
    primary's.* Explicit names and permissions of primary-only actions stay
    refused (3.6.3), and `effectiveRights.primaryOnly` shows what is cut, so
    the file still claims nothing the gate would not grant once read that way.
+
+#### 3.6.10 Transactions with several back ends, decided by Achim 2026-12-05 (all as recommended)
+
+**Where it starts.** The station sends no transaction over OCPP yet. Only
+`Authorize` goes out, to the primary (`ChargingStation.Authorization.cs`);
+a session stays on the station (kiosk, display, the OCMF documents in
+`signed-sessions/`). The copies `session:run` allows a secondary (3.6.2)
+therefore carry nothing yet.
+
+**Settled before** by EVQITransport §11.4:
+
+- A transaction is owned by the peer that was primary when it started. Achim
+  2026-12-02: there is always an older CSMS, never two of the same priority,
+  so one always comes first.
+- `seqNo` is counted per peer (2.x); 1.6 maps the internal transaction to
+  each peer's `transactionId`.
+- The answers of secondaries are recorded for comparison and otherwise
+  ignored (§11.4.6).
+- Running transactions stay with their owner at a switchover (question 16);
+  `AuthorizeFallback` is off by default (question 18).
+
+**Decided now:**
+
+1. **Order.** Round T1: transactions over OCPP with one back end, with the
+   owner, `seqNo` per peer and the 1.6 id mapping in the data model from the
+   start - trivial with one peer. Round T2: the copies to secondaries.
+2. **What goes with them.** The start and end readings of the EVSE meter
+   (the Eichrecht wrapper), and at the end its OCMF document: in 2.1 as
+   `signedMeterValue`, in 1.6 in `StopTransaction.transactionData`.
+   Periodic `MeterValues` only where `SampledDataTxUpdatedInterval` (2.1)
+   or `MeterValueSampleInterval` (1.6) is set; none by default.
+3. **The owner on disk.** The owner's peer id is stored with the
+   transaction, so a restart in the middle of it keeps the owner.
+4. **An owner deleted** from `peers.json` while it owns a running
+   transaction: the transaction goes to the current primary - for this one
+   peer what `TransferOpenTransactions` would do -, logged and reported as a
+   security event.
+5. **When `seqNo` counts:** when a message is queued for a peer. An overflow
+   of a secondary's queue leaves a gap, and `QueueOverflow` says how many
+   were dropped. Each peer's copy is signed for itself, as its payload is its
+   own. EVQITransport §11.4.2 says accordingly: gap-free but for reported
+   overflows (Whitepapers 2bbb557).
+6. **A peer allowed copies during a transaction** gets copies only of the
+   transactions that start afterwards; its first message of a transaction is
+   always `Started`.
+7. **OCPP 1.6, a secondary that has not answered `StartTransaction` yet**
+   (offline): its `MeterValues` and `StopTransaction` wait in its queue, and
+   its id is put in when they are sent. If it refuses the start, or never
+   answers within the bounds of its queue, the rest of that transaction is
+   dropped for it and logged. The mapping is kept on disk.
+8. **Across versions** copies are translated: `Started` ↔
+   `StartTransaction`, an `Updated` with meter values ↔ `MeterValues`,
+   `Ended` ↔ `StopTransaction`; any other `Updated` does not go to a 1.6
+   peer. A migration from 1.6 to 2.1 is the successor's main case.
+9. **What is compared:** the token status (`idTokenInfo.status`, in 1.6
+   `idTagInfo.status`), per transaction, the owner against each secondary.
+   Differences go to one file per day, kept 30 days, and are shown in the
+   Peers tab and over the API. A secondary's answer never acts - not even
+   through `StopTxOnInvalidId`.
+10. **Not in these rounds:** `TransferOpenTransactions`, `KeepPreviousFor`
+    and `AuthorizeFallback`.
+11. **The station only.** A Local Controller or a Gateway forwards its
+    stations' transactions to its primary, as before.
 
 ## 4. Consequence for round 1 (the door)
 
