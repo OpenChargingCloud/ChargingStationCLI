@@ -4,7 +4,7 @@ As of 2026-10-29. Compared:
 
 - **Papers** (Whitepapers `ae72394`, identical to GitHub):
   [Secure Time Synchronization for OCPP](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/SecureTimeSync/README.md) (**STS** below) and
-  [Critical Legal Time Services](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/CriticalLegalTimeServices) (**CLTS**)
+  [Critical Legal Time Services](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/SecureTimeSync/CriticalLegalTimeServices.md) (**CLTS**)
 - **Code**: WWCP_Node `1a8db65`, Norn `bd9d767`, WWCP_OCPP `b5d41d54`, ChargingStation `1499963`
 
 Part A compares, Part B describes the missing glue code.
