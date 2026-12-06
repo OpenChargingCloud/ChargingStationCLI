@@ -35,6 +35,65 @@ The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxR
 came on 2026-11-07; see [NTS-DeviceModel-Concept.md](NTS-DeviceModel-Concept.md), tables
 B.8, B.9 and B.13.
 
+## Charging tickets offline at the station (Whitepapers, ChargingTickets section 10)
+
+A station that does not reach its CSMS, or whose driver's phone does not reach the EMSP,
+starts a charge on a ticket by itself. The paper is the EMSP CLI session's. Achim decided
+the station's side on 2026-12-06:
+
+- **OCPP 2.1**: two messages of their own in WWCP_OCPP, from the CSMS to the station:
+  - `SetTicketIssuers` {emsp, issuers [{algorithm, kid, pem}]};
+  - `SetTicketStatus` {emsp, status}: `status` holds the bytes the EMSP signed, unchanged.
+- **The evidence**: the ticket and the start request go in the customData of the
+  TransactionEvent `Started` with `offline` true, and in that event alone. There is no
+  message of its own for them. The idToken is the ticket's id as 32 hexadecimal
+  characters in lower case, of type `ChargingTicket`, with the EMSP in its additionalInfo.
+- **OCPP 1.6**: offline starts are allowed. The idTag is the first 20 hexadecimal
+  characters of the ticket's id (80 bits); the whole id is in the evidence.
+- **NFC**: the AID `F0 4F 43 43 54 4B 54`, without a byte for the version: the answer to
+  SELECT says the version. The phone answers by response chaining (`61xx` and GET RESPONSE).
+- **BLE**, as the Smartphone session proposed:
+  - the service `b4d73cff-3858-4207-a70d-9f49affd77e7`;
+  - Challenge `5165c869-edcb-4879-ae43-b94a9820d716`;
+  - Request (write) `e9264bd6-2596-4c87-b02d-d013486b2f1d`;
+  - Result/Meter (indicate) `e22ed1ab-d92d-4584-b4ba-199d47c5cc40`.
+- **Station key**: one of its own per station, not the TLS, SSH or meter key. It is shown on
+  the station's page and certified by the CPO through the CSMS, as SignSSHKey does. The
+  challenge is a COSE_Sign1 with an x5chain to the CPO's root.
+- **Limits are narrowed, not refused**: the station takes the lesser of the ticket's limit
+  and its own. It refuses only a ticket that has neither a kWh nor a minutes limit.
+- The station's answer to the app stays unsigned in 0.4; the paper names it in section 13.
+- **The code that reads and checks tickets** goes to WWCP_CoreData, namespace
+  `ChargingTickets`, so that the EMSP and the station check alike. The EMSP CLI session
+  moves its classes there after its round F; Achim is asked before that is pushed.
+
+Composite keys (ML-DSA-44 and Ed25519, COSE -58) are in Styx since a6be9f3.
+
+Rounds:
+
+- K1: `SetTicketIssuers` and `SetTicketStatus` in WWCP_OCPP 2.1, as JSON and CBOR, with
+  their rights and tests; the idToken type `ChargingTicket`.
+- K2: in WWCP_CoreData, once the EMSP's classes are there: the start request of version 2
+  with the station's challenge, and the seven checks of section 10.8, given the station's
+  state.
+- K3: the station.
+  - It holds per EMSP the issuers, the status list of the latest `iat` (the newest `iat`
+    on disk, its clock never before it) and the tickets it started on.
+  - It starts offline within the narrowed limits (kW, minutes, kWh), with the evidence in
+    the TransactionEvent.
+  - All this is seen on its page, over the API and at the console.
+- K4: the station key and the signed challenge.
+- K5: NFC and BLE: APDUs chained as ISO 7816-4 says, and the GATT characteristics; first
+  against a reader simulated in the tests.
+
+Open:
+
+- how a station of OCPP 1.6 is given the issuers and the status list, and where its evidence
+  goes: 1.6 has neither these messages nor customData;
+- how a phone that is offline knows the CPO's roots (section 13 of the paper);
+- what becomes of the older JSON ticket model in WWCP_OCPP 2.1
+  (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's.
+
 ## What the node still knows of OCPP by name (Node-Connections-Concept.md 3.3)
 
 What it decided by `ConnectionUse.OCPP` is asked of the protocol since WWCP_Node 84da505.
