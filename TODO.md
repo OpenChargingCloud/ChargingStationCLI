@@ -120,3 +120,40 @@ a85dcde; superproject e07e980). Nothing of this section is left:
 - Done: a connection test answers under the key of its connection's protocol, and only
   over a connection.
 - Done: `WWCPNode.Connecting` is gone; the node asks `ConnectingOf(Use)`.
+
+## Reachability of changed time servers (Whitepapers, NTSClientConfiguration.md 8 and 13)
+
+Decided by Achim on 2026-12-06, put back the same day as too big for the round it came up
+in. Only the legal group is checked. Before a change is put into effect, each changed server
+(address, port, mode, pins, SSH) gets a handshake without stepping the clock. The change is
+refused when the group would reach fewer servers than its quorum afterwards, while it reaches
+enough now. Other groups are not checked. A refusal may block intermediate steps in OCPP 1.6,
+which Achim accepted. The check on deleting a root CA, from the same decision, is built (`QuorumLost`,
+`TimeServersLost`; WWCP_Node `TimeServersWithout`).
+
+What it needs, found while building the root check:
+
+- A candidate configuration that the per-server lookups of the node see. Today these lookups
+  read the configuration in effect: `EntryOf`, `PinsOf`, `SSHOf`, `KeyExchangeHostOf`,
+  AEAD and refresh. The candidate must not leak into timers or into the time engine.
+- A handshake without memory, for TLS and for SSH:
+  - TLS: `JudgeServer` with `Remember: false`, no `Learn`, and no `RememberShown`.
+  - SSH: `JudgeTimeServerHostKey` without `KnownServers.Observe`, without logging and
+    without telling the CSMS.
+  - Neither may write to the metrological log.
+- An isolated key exchange that leaves `timeEngine.KeyExchanges` alone.
+  `TestTimeServerAsync` goes through `MeasureSingleServer` of the engine.
+- An asynchronous check before `TryUpdateNTSConfigurations` takes `reconfigureLock`, which
+  is synchronous. It is called from three places:
+  - the NTS page;
+  - OCPP 2.1 (`NTSDeviceModel.Writing` `ApplyAsync`);
+  - OCPP 1.6 (`NTSDeviceModel.Keys16`).
+- Reason code `QuorumLost`, as for the root check (`NTSDeviceModel.QuorumLost`), and
+  409 on the page.
+- Tests against real NTS-KE, NTP over TLS and SSH servers of Norn, as in
+  `NTPModesEndToEndTests`.
+
+A smaller alternative, if the full check stays too big: check only whether the changed
+servers of the legal group still resolve by DNS afterwards. This is what DNSClientConfiguration.md
+section 8 already does for the NTS-KE servers (`NTSKEUnreachable`). It has no side effects,
+but it says nothing about certificates or ports.
