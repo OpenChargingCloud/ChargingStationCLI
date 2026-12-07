@@ -285,7 +285,7 @@ A standard CSMS knows only `ClockCtrlr`. The bridge fills it from the legal grou
 | `NtpSource` | ro | `manual` | |
 | `NtpServerUri[1…9]` | rw | the enabled servers of the legal group, in query order | by position, see below (B.14 point 5) |
 | `TimeAdjustmentReportingThreshold` | rw | `offsetReportingThresholdSeconds` (B.4 point 6) | When a check finds an offset ≥ the threshold ⇒ `SecurityEventNotification` `SettingSystemTime` with the offset as `techInfo`. This is the 5 s value from STS §2.2. |
-| `TimeOffset`, `TimeZone`, `NextTimeOffsetTransition…` | n/a | n/a | not an NTS matter; stays as it is |
+| `TimeOffset`, `TimeZone`, `NextTimeOffsetTransition…` | rw | the node's section `localTime`, not a group's | not an NTS matter. *As built (2026-12-06)*: a time zone leads, and the offsets and the transition follow from it; without one they are set by hand. See NTS Client Configuration, section 2.3. |
 
 **Writing `NtpServerUri`** (decided on 2026-10-29, B.14 point 5). OCPP makes the variable's instance a single digit, the NTP priority (1 = highest). The node has priorities 0…255 and asks servers of equal priority together, as one band, and Norn requires *each band on its own* to reach the quorum (`TimeSourceGroup.Measure`). An index of its own per server would make bands of one server that never reach a quorum of 2. The index therefore stands for the position in query order:
 
@@ -294,7 +294,7 @@ A standard CSMS knows only `ClockCtrlr`. The bridge fills it from the legal grou
   - All nine indexes are in the report, and those beyond the servers asked read empty, as the DNS slots do. The first empty one shows where a server can be added.
   - A server reads as `nts://host`, with `:port` where its NTS-KE port is not 4460.
   - A node without a legal group reads nine empty ones.
-  - `TimeOffset` (with and without the instance `NextTransition`), `TimeZone` and `NextTimeOffsetTransitionDateTime` are left out until the node has them, so a CSMS reads them as unknown.
+  - `TimeOffset` (with and without the instance `NextTransition`), `TimeZone` and `NextTimeOffsetTransitionDateTime` were left out until the node had them. Since 2026-12-06 they are the node's local time and read `""` where nothing is set.
   - `TimeAdjustmentReportingThreshold` came with B.4 point 6 (2026-11-03). It reads the legal group's threshold in whole seconds, and "" where it is never or there is no legal group. A write goes into the legal group's patch, with its `NtpServerUri` entries under ACID. "" is never (`false` in the file), and below 1 or above 86400 is `ValueOutOfRange` (`MinLimit`/`MaxLimit` of the variable in WWCP_OCPP).
 - **`[k] = host` at an existing position** replaces that server's host name, and its NTS-KE port when the value is `nts://host:port`. The entry keeps its id, priority, root pins, `onMismatch` and `trustOnFirstUse`, and loses its certificate pins, which name the old server's certificate. The diff line in the metrological log shows both.
 - **`[n+1] = host`** adds a server with that host name, enabled, with the default ports, in the band of the last server (with its priority), so it counts towards the same quorum. An index beyond `n+1` ⇒ `Rejected`, with the next free index in `additionalInfo`.
