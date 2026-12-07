@@ -124,7 +124,12 @@ a85dcde; superproject e07e980). Nothing of this section is left:
 ## Reachability of changed time servers (Whitepapers, NTSClientConfiguration.md 8 and 13)
 
 Decided by Achim on 2026-12-06, put back the same day as too big for the round it came up
-in. Only the legal group is checked. Before a change is put into effect, each changed server
+in. On 2026-12-07 Achim chose the smaller alternative below, and it is built:
+`WWCPNode.LegalTimeServersAfterAsync` resolves the names of the legal group's servers before a
+change on the NTS page or over OCPP is put into effect (`QuorumLost`, `TimeServersLost`,
+NTSClientConfiguration.md section 8). What follows is the full check, should it come.
+
+Only the legal group is checked. Before a change is put into effect, each changed server
 (address, port, mode, pins, SSH) gets a handshake without stepping the clock. The change is
 refused when the group would reach fewer servers than its quorum afterwards, while it reaches
 enough now. Other groups are not checked. A refusal may block intermediate steps in OCPP 1.6,
