@@ -82,7 +82,18 @@ Rounds:
   - It starts offline within the narrowed limits (kW, minutes, kWh), with the evidence in
     the TransactionEvent.
   - All this is seen on its page, over the API and at the console.
-- K4: the station key and the signed challenge.
+- K4: the station key and the signed challenge - done (ChargingStation 0f5b051, WWCP_Core
+  694a2423, WWCP_OCPP 1bcff171).
+  - "operator.stationId" names the station in its StationChallenge (COSE_Sign1, ES256);
+    without it no challenge is signed.
+  - The station key is made on first need and certified by the CPO in SignCertificate of the
+    type ChargingTicketCertificate - over OCPP 1.6 as the security extension's certificateType.
+    It is asked once a CSMS accepted the station, 30 days before expiry and on
+    TriggerMessage SignChargingTicketCertificate (1.6: ExtendedTriggerMessage
+    SignChargePointCertificate); a new key only on request.
+  - Without a certificate the challenge is signed with the SHA-256 of the public key as kid,
+    and the Tickets page warns.
+  - Open: the CSMS has to issue ChargingTicketCertificate (CSMS CLI session).
 - K5: NFC and BLE: APDUs chained as ISO 7816-4 says, and the GATT characteristics; first
   against a reader simulated in the tests.
 
