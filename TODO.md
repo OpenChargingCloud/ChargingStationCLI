@@ -93,15 +93,44 @@ Rounds:
     SignChargePointCertificate); a new key only on request.
   - Without a certificate the challenge is signed with the SHA-256 of the public key as kid,
     and the Tickets page warns.
-  - Open: the CSMS has to issue ChargingTicketCertificate (CSMS CLI session).
-- K5: NFC and BLE: APDUs chained as ISO 7816-4 says, and the GATT characteristics; first
-  against a reader simulated in the tests.
+  - The CSMS issues ChargingTicketCertificate since CSMS 6c8770c (CSMSCLI 0229f7b), over
+    2.1 and 1.6; it refuses a CSR whose CN does not begin with its own "<country>*<party>*",
+    that another station holds a good certificate for, or of a key not on P-256.
+- K5: NFC and BLE, against a phone simulated in the tests - done (ChargingStation 0195cfa).
+  - NFC: the station is the reader (`NFCTicketReader`, over `INFCCard`): SELECT of
+    F0 4F 43 43 54 4B 54, CHALLENGE in command chaining (CLA 90 for all but the last
+    piece), GET TICKET in response chaining (61 xx, GET RESPONSE), RESULT; one APDU each
+    where the reader takes extended length. A card that does not answer the SELECT with
+    90 00 is left alone.
+  - BLE: the GATT service (`BLETicketService`, over `IBLEConnection`): a nonce written to
+    Challenge, the map to Request in pieces with its length first; the challenge and the
+    answer are indicated framed the same way, as a challenge with its chain does not fit
+    one indication. ATT errors for a nonce not of 16 bytes, a map over 64 KiB or longer
+    than it says, and 0x80 where the station gives no challenge.
+  - One challenge per NFC field or BLE connection (`TicketConversation`): a new nonce
+    replaces it, a map takes it, the end of the field or connection lets go of it.
+  - The stop of section 10.6: a stop request of version 2 with a new challenge, naming the
+    start request as sent; refused as BadStartRequest, BadSignature or BadChallenge, a
+    charge already over answered NotCharging; the charge ends as Local. The reasons of a
+    stop are the station's (`TicketStopRefusal`): WWCP_Core's TicketRefusal has no
+    NotCharging, and the station keeps its transport to itself (Achim, 2026-12-08).
+- K6: drivers for real hardware behind `INFCCard` and `IBLEConnection` - an NFC reader
+  over PC/SC, a GATT server over BlueZ -, and their configuration and page.
+
+Future idea (Achim, 2026-12-08: on the list, nothing built): the station indicates the
+signed meter values of a charge on the Result characteristic while it runs, each as
+`{"meter": "OCMF|{payload}|{signature}"}`, framed as the answer - as the Smartphone session
+proposes; the paper's section 10.7 names meter values there and not how.
 
 Open:
 
 - how a station of OCPP 1.6 is given the issuers and the status list, and where its evidence
   goes: 1.6 has neither these messages nor customData;
 - how a phone that is offline knows the CPO's roots (section 13 of the paper);
+- section 10.7 says the map is written with its length first, and not that the challenge
+  and the answer are indicated so: the station and the Smartphone session both frame them;
+- the Smartphone session's app refuses a challenge without an x5chain, which a station
+  whose key is not yet certified signs with a kid alone (K4);
 - what becomes of the older JSON ticket model in WWCP_OCPP 2.1
   (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's.
 
