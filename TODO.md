@@ -202,3 +202,14 @@ A smaller alternative, if the full check stays too big: check only whether the c
 servers of the legal group still resolve by DNS afterwards. This is what DNSClientConfiguration.md
 section 8 already does for the NTS-KE servers (`NTSKEUnreachable`). It has no side effects,
 but it says nothing about certificates or ports.
+
+## Some day
+
+Ideas without a decision to build them, kept so that they are not lost.
+
+- **X.509 certificates in SSH (RFC 6187).** Host and user keys as X.509 chains up to a root
+  CA (`x509v3-ssh-rsa`, `x509v3-rsa2048-sha256`, `x509v3-ecdsa-sha2-*`), so
+  that an SSH server could be held to a root CA with intermediates as a TLS server is. OpenSSH
+  certificates, which Hermod speaks, have no chains: a CA is one bare key (`hostCAs`). Only a
+  few implementations speak RFC 6187 (PKIX-SSH, Tectia); mainline OpenSSH does not. Noted by
+  Achim on 2026-12-09.
