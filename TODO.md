@@ -135,13 +135,15 @@ Answered:
   goes: see OCPP 1.6 above (WWCP_OCPP d7e9146c, ChargingStation 8eeee7c);
 - the Smartphone session's app refused a challenge without an x5chain, which a station
   whose key is not yet certified signs with a kid alone (K4): it now reads it and takes the
-  station as not proven, its signature checked once the key is known (Smartphone 1360bbd).
+  station as not proven, its signature checked once the key is known (Smartphone 1360bbd);
+- section 10.7 said the map is written with its length first, and not that the challenge
+  and the answer are indicated so, as the station and the Smartphone app frame them: it says
+  so now, with one challenge per connection and the ATT errors of a write the station does
+  not take (Whitepapers 9bae0ac).
 
 Open:
 
 - how a phone that is offline knows the CPO's roots (section 13 of the paper);
-- section 10.7 says the map is written with its length first, and not that the challenge
-  and the answer are indicated so: the station and the Smartphone session both frame them;
 - what becomes of the older JSON ticket model in WWCP_OCPP 2.1
   (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's.
 
