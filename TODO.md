@@ -145,7 +145,8 @@ Open:
 
 - how a phone that is offline knows the CPO's roots (section 13 of the paper);
 - what becomes of the older JSON ticket model in WWCP_OCPP 2.1
-  (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's.
+  (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's: marked [Obsolete]
+  in WWCP_OCPP 455ffdd6, kept until Achim has looked at it (2026-12-11).
 
 ## What the node still knows of OCPP by name (Node-Connections-Concept.md 3.3)
 
