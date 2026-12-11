@@ -48,8 +48,12 @@ the station's side on 2026-12-06:
   TransactionEvent `Started` with `offline` true, and in that event alone. There is no
   message of its own for them. The idToken is the ticket's id as 32 hexadecimal
   characters in lower case, of type `ChargingTicket`, with the EMSP in its additionalInfo.
-- **OCPP 1.6**: offline starts are allowed. The idTag is the first 20 hexadecimal
-  characters of the ticket's id (80 bits); the whole id is in the evidence.
+- **OCPP 1.6**: offline starts are allowed. The idTag is the EMSP and the whole ticket id,
+  "DE*GDF*" and 32 hexadecimal characters - 39 characters, beyond CiString20 on purpose
+  (Achim, 2026-12-07; first decided as the first 20 hexadecimal characters). The CSMS gives
+  the issuers and the status list with the same two messages as over 2.1, and the evidence
+  goes in the customData of the StartTransaction, which 1.6 does not know (Achim,
+  2026-12-11; section 10.11).
 - **NFC**: the AID `F0 4F 43 43 54 4B 54`, without a byte for the version: the answer to
   SELECT says the version. The phone answers by response chaining (`61xx` and GET RESPONSE).
 - **BLE**, as the Smartphone session proposed:
@@ -72,11 +76,14 @@ Composite keys (ML-DSA-44 and Ed25519, COSE -58) are in Styx since a6be9f3.
 Rounds:
 
 - K1: `SetTicketIssuers` and `SetTicketStatus` in WWCP_OCPP 2.1, as JSON and CBOR, with
-  their rights and tests; the idToken type `ChargingTicket`.
-- K2: in WWCP_CoreData, once the EMSP's classes are there: the start request of version 2
-  with the station's challenge, and the seven checks of section 10.8, given the station's
-  state.
-- K3: the station.
+  their rights and tests; the idToken type `ChargingTicket` - done (WWCP_OCPP fd1b4484).
+  Over OCPP 1.6 too since WWCP_OCPP d7e9146c.
+- K2: the start request of version 2 with the station's challenge, and the seven checks of
+  section 10.8, given the station's state - done, in WWCP_Core rather than WWCP_CoreData
+  (`OfflineTicketCheck`, `TicketIssuerCertificate`, `IOfflineTicketHolder`; WWCP_Core
+  5b36bea6).
+- K3: the station - done (ChargingStation a36aa36; over OCPP 1.6 since ChargingStation
+  8eeee7c).
   - It holds per EMSP the issuers, the status list of the latest `iat` (the newest `iat`
     on disk, its clock never before it) and the tickets it started on.
   - It starts offline within the narrowed limits (kW, minutes, kWh), with the evidence in
@@ -122,15 +129,19 @@ signed meter values of a charge on the Result characteristic while it runs, each
 `{"meter": "OCMF|{payload}|{signature}"}`, framed as the answer - as the Smartphone session
 proposes; the paper's section 10.7 names meter values there and not how.
 
-Open:
+Answered:
 
 - how a station of OCPP 1.6 is given the issuers and the status list, and where its evidence
-  goes: 1.6 has neither these messages nor customData;
+  goes: see OCPP 1.6 above (WWCP_OCPP d7e9146c, ChargingStation 8eeee7c);
+- the Smartphone session's app refused a challenge without an x5chain, which a station
+  whose key is not yet certified signs with a kid alone (K4): it now reads it and takes the
+  station as not proven, its signature checked once the key is known (Smartphone 1360bbd).
+
+Open:
+
 - how a phone that is offline knows the CPO's roots (section 13 of the paper);
 - section 10.7 says the map is written with its length first, and not that the challenge
   and the answer are indicated so: the station and the Smartphone session both frame them;
-- the Smartphone session's app refuses a challenge without an x5chain, which a station
-  whose key is not yet certified signs with a kid alone (K4);
 - what becomes of the older JSON ticket model in WWCP_OCPP 2.1
   (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's.
 
