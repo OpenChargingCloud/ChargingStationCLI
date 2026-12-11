@@ -139,11 +139,13 @@ Answered:
 - section 10.7 said the map is written with its length first, and not that the challenge
   and the answer are indicated so, as the station and the Smartphone app frame them: it says
   so now, with one challenge per connection and the ATT errors of a write the station does
-  not take (Whitepapers 9bae0ac).
+  not take (Whitepapers 9bae0ac);
+- how a phone that is offline knows the CPO's roots: the EMSP hands out the roots of the CPOs
+  it knows, read with the tickets and with every status list; a station the app cannot prove
+  there and then is checked once it is online again (Achim, 2026-12-11; Whitepapers cdaaf09).
 
 Open:
 
-- how a phone that is offline knows the CPO's roots (section 13 of the paper);
 - what becomes of the older JSON ticket model in WWCP_OCPP 2.1
   (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's: marked [Obsolete]
   in WWCP_OCPP 455ffdd6, kept until Achim has looked at it (2026-12-11).
