@@ -26,9 +26,11 @@ breaks after its colon, so the table of the rights profiles fits its card at 128
     (interval and measurands), said as 1.6 `MeterValueSampleInterval`/`MeterValuesSampledData`,
     2.1 `SampledDataCtrlr` `TxUpdatedInterval`/`TxUpdatedMeasurands`, on the Meters
     page, over the API and as `metervalues` at the console.
-  - Round T2: the copies to secondaries - `seqNo` counted when queued, copies only of
-    transactions that start afterwards, 1.6 ids put in when sent, translation across
-    versions, the token status compared and kept 30 days, shown in the Peers tab.
+  - Round T2 is built (WWCP_Node 7c49805, ChargingStation e177d08): copies to every peer
+    that may be sent them, in its version, `seqNo` counted when queued, only of
+    transactions that start afterwards, 1.6 ids put in when sent, a refused start drops
+    the rest; the token status compared and kept 30 days, shown in the Peers tab and
+    over `/api/v1/transactions/tokenStatusDifferences`. Nothing of 3.6.10 is open.
 
 The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxRefresh`,
 `DelayAsymmetry`/`DelayVarAsymmetry`, `SignedResponses` and the group's `Preflight` -

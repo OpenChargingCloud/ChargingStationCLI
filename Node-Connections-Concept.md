@@ -422,8 +422,8 @@ The rules for copies of transactions to secondaries are a **later round**
 - recorded answers of secondaries for comparison (§11.4.6).
 
 They are decided in 3.6.10. Since round T1a (WWCP_OCPP c31f3cdb, ChargingStation
-f282697) the station tells its transactions to their owner, the primary; the
-copies are round T2, so a secondary allowed `session:run` gets nothing yet.
+f282697) the station tells its transactions to their owner, the primary; since
+round T2 every other peer that may be sent them is told copies.
 
 #### 3.6.6 Where it lives
 
@@ -766,7 +766,47 @@ periodic meter values of item 2:
   the ModbusTLS controller takes its source. The three 1.6 keys are judged as
   the `SampledDataCtrlr` component.
 
-Open: round T2.
+Round T2 on 2026-12-12 (WWCP_Node 7c49805, ChargingStation e177d08), the copies
+of items 5 to 9:
+
+- **Who is told copies.** Every enabled peer but the owner that may be sent the
+  start of a transaction in its version (`TransactionEvent` or
+  `StartTransaction`) - by the presets the successor and the observer, the
+  energy manager not (it may be sent `MeterValues` alone), the service none.
+  A second back end written as "CSMS" is an observer. Whether a peer may is
+  asked when the transaction starts. A peer allowed copies later gets none of
+  it, but the next transaction (item 6). Its messages go through the same
+  gate as all, so a peer whose rights shrink loses what it may no longer have.
+- **What.** The start, the samples and the end, each in the version the peer
+  speaks (item 8), with `seqNo` counted per peer when queued (item 5) and in
+  1.6 the `transactionId` its own `StartTransaction` got (item 7). The
+  peer's queue waits until it accepted the station, as the primary's does; a
+  1.6 copy's `MeterValues` and `StopTransaction` wait in it for the answer
+  to its start.
+- **Refused.** A copy whose start is answered with a `CALLERROR` that says
+  it will not take it - `NotImplemented`, `NotSupported`, a violation of
+  the format or a `SecurityError`, among others - has the rest of that
+  transaction dropped for it, logged (item 7). Not reached, a timeout or an
+  `InternalError` are tried again, within the bounds of its queue.
+- **Kept until all told.** `transactions.json` keeps for each peer whether
+  its end was told, or why its copy was dropped; a transaction is forgotten
+  once its owner and every copy took its end, or the peer is gone.
+- **The token status compared** (item 9). Once the owner and a copy answered
+  the start, their statuses are compared; where they differ, the difference
+  goes into `tokenStatusDifferences/yyyy-MM-dd.jsonl` beside the
+  configuration, kept 30 days, and a notice is logged. It acts on nothing.
+  `GET /api/v1/transactions/tokenStatusDifferences` (`?peer=` for one,
+  `connections:read`) says them. The Peers tab shows them under the peer:
+  WWCP_Node's `WWCPNode.PeerNotesOf(peer)`, handed to the pages as "notes"
+  of the peer, is what any kind of node has to say of a peer beside its
+  rights.
+- **Mixed versions.** With a station connected over both versions and no
+  peer made primary, the owner is the back end in charge of the node of 2.1,
+  as everywhere in the station, and the card is asked there; the back end in
+  charge of the node of 1.6 is told copies.
+
+All of 3.6.10 is built; `TransferOpenTransactions`, `KeepPreviousFor` and
+`AuthorizeFallback` stay out (item 10).
 
 ## 4. Consequence for round 1 (the door)
 
