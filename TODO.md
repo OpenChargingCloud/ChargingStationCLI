@@ -2,7 +2,7 @@
 
 Work that was decided to come later. Each entry says where its details are.
 
-## Rights of peers (Node-Connections-Concept.md 3.6)
+## Rights of peers ([docs/concepts/Node-Connections-Concept.md](docs/concepts/Node-Connections-Concept.md) 3.6)
 
 Put back by Achim on 2026-12-02: basic connectivity comes first; the SEND gate and `Probe`
 entries agreed with RoamingHub. Round 6 itself is done
@@ -34,7 +34,7 @@ breaks after its colon, so the table of the rights profiles fits its card at 128
 
 The NTS variables this file listed before - `NTSKEServerURL`, `MinRefresh`/`MaxRefresh`,
 `DelayAsymmetry`/`DelayVarAsymmetry`, `SignedResponses` and the group's `Preflight` -
-came on 2026-11-07; see [NTS-DeviceModel-Concept.md](NTS-DeviceModel-Concept.md), tables
+came on 2026-11-07; see [docs/concepts/NTS-DeviceModel-Concept.md](docs/concepts/NTS-DeviceModel-Concept.md), tables
 B.8, B.9 and B.13.
 
 ## Charging tickets offline at the station (Whitepapers, ChargingTickets section 10)
@@ -152,7 +152,7 @@ Open:
   (`VendorExtensions/ChargingTicketsExtensions`), which is not this paper's: marked [Obsolete]
   in WWCP_OCPP 455ffdd6, kept until Achim has looked at it (2026-12-11).
 
-## What the node still knows of OCPP by name (Node-Connections-Concept.md 3.3)
+## What the node still knows of OCPP by name ([docs/concepts/Node-Connections-Concept.md](docs/concepts/Node-Connections-Concept.md) 3.3)
 
 What it decided by `ConnectionUse.OCPP` is asked of the protocol since WWCP_Node 84da505.
 The rest went on 2026-12-05 (WWCP_Node 8317241, WWCP_OCPP 9c39bcc8, and the store's rules

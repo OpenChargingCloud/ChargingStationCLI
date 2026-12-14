@@ -5,7 +5,7 @@
 [![CI](https://github.com/OpenChargingCloud/ChargingStationCLI/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenChargingCloud/ChargingStationCLI/actions/workflows/ci.yml)
 [![Nightly](https://github.com/OpenChargingCloud/ChargingStationCLI/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenChargingCloud/ChargingStationCLI/actions/workflows/nightly.yml)
 
-This software implementes a EV Charging Station.
+This software implements an EV Charging Station.
 
 
 ### Getting it
@@ -51,6 +51,14 @@ git submodule foreach --recursive git config core.longpaths true
 ```
 
 `.gitmodules` cannot say it: git takes no `core.*` setting from it.
+
+Before the first build, fetch the ISO 15118 XML schemas once (ISO publishes
+them under a licence that grants use but not redistribution, so they are not
+included in the repositories):
+
+```
+bash libs/WWCP_ISO15118/tools/download-schemas.sh
+```
 
 Then `dotnet build ChargingStationCLI.slnx` and `dotnet run --project
 ChargingStationCLI`. The build needs the .NET 11 SDK and Node.js: the web

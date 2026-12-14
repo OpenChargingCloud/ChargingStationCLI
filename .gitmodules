@@ -7,9 +7,6 @@
 [submodule "libs/Norn"]
 	path = libs/Norn
 	url = https://github.com/Vanaheimr/Norn.git
-[submodule "libs/MCP"]
-	path = libs/MCP
-	url = https://github.com/Vanaheimr/MCP.git
 [submodule "libs/WWCP_OCPP"]
 	path = libs/WWCP_OCPP
 	url = https://github.com/OpenChargingCloud/WWCP_OCPP.git

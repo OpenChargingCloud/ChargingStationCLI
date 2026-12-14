@@ -173,7 +173,7 @@ namespace cloud.charging.open.ChargingStation
         /// <summary>
         /// The switches that bring up the V2G endpoint, SDP and SLAC.
         /// </summary>
-        private static readonly String[] V2GSwitches = [ "--v2g", "--v2g-interface", "--v2g-port", "--v2g-cert", "--v2g-loopback" ];
+        private static readonly String[] V2GSwitches = [ "--v2g", "--v2g-interface", "--v2g-port", "--v2g-cert", "--v2g-loopback", "--evse-id" ];
 
         /// <summary>
         /// What the systemd unit of a station started with the given switches
@@ -202,8 +202,8 @@ namespace cloud.charging.open.ChargingStation
         #region (static) StationPortsOf(Rest) / StationListensOf(Rest, AnyAddress)
 
         /// <summary>
-        /// The port of the switch, where the command line gives one that reads
-        /// as a port; null otherwise - the start refuses it, not the unit.
+        /// The port of the switch, where the command line gives a non-zero port;
+        /// null otherwise - the command-line parser refuses it, not the unit.
         /// </summary>
         private static IPPort? PortAfter(IReadOnlyList<String> Rest, String Switch)
         {
@@ -214,8 +214,8 @@ namespace cloud.charging.open.ChargingStation
                 if (Rest[i] == Switch)
                     at = i;
 
-            return at >= 0 && at + 1 < Rest.Count && IPPort.TryParse(Rest[at + 1], out var port)
-                       ? port
+            return at >= 0 && at + 1 < Rest.Count && UInt16.TryParse(Rest[at + 1], out var port) && port > 0
+                       ? IPPort.Parse(port)
                        : null;
 
         }
@@ -280,7 +280,7 @@ namespace cloud.charging.open.ChargingStation
         /// program's vocabulary: the station knows which port it wanted and
         /// what the socket layer said, and nothing about how it was started.
         /// </remarks>
-        private static String? WhatToDoAbout(PortUnavailableException Problem)
+        internal static String? WhatToDoAbout(PortUnavailableException Problem)
 
             => Problem.Whose == ChargingStation.DisplayPort
 
@@ -308,7 +308,7 @@ namespace cloud.charging.open.ChargingStation
         /// --kiosk-port." rather than naming no switch. Where the address is in
         /// use, WhatToDoAbout says what to do first.
         /// </remarks>
-        private static String? SwitchOf(PortUnavailableException Problem)
+        internal static String? SwitchOf(PortUnavailableException Problem)
 
             => Problem.Whose == ChargingStation.DisplayPort
                    ? "--kiosk-port"
@@ -331,7 +331,7 @@ namespace cloud.charging.open.ChargingStation
         /// password, somebody would give it and be refused all the same. So a
         /// PEM is left to what the loader says of it.
         /// </remarks>
-        private static Boolean OpensOnlyWithAPassword(String File)
+        internal static Boolean OpensOnlyWithAPassword(String File)
         {
 
             try
@@ -475,67 +475,77 @@ namespace cloud.charging.open.ChargingStation
         #endregion
 
 
-        public static async Task<Int32> Main(String[] Arguments)
+        #region (internal) StationArguments / TryParseStationArguments / EvaluateCommandLine
+
+        /// <summary>
+        /// The station's own command-line switches, parsed from <see cref="NodeArguments.Rest"/>.
+        /// </summary>
+        internal sealed record StationArguments(
+            IPPort?      KioskPort,
+            Boolean      NoKiosk,
+            IPPort?      LocalAppPort,
+            Boolean      LocalAppAny,
+            Boolean      NoLocalApp,
+            Boolean      V2G,
+            Boolean      V2GLoopback,
+            String?      V2GInterface,
+            IPPort       V2GPort,
+            String?      V2GCertFile,
+            IPEndPoint?  SlacUDPEndpoint,
+            String       EVSEId
+        );
+
+        /// <summary>
+        /// Parse and validate the station's own switches from <see cref="NodeArguments.Rest"/>
+        /// without touching the filesystem, so that --systemd-unit and --systemd-socket refuse
+        /// typos and invalid values with exit code 2 instead of writing them into ExecStart=.
+        /// </summary>
+        internal static Boolean TryParseStationArguments(IReadOnlyList<String>  Rest,
+                                                         out StationArguments?  Parsed,
+                                                         out String?            Problem,
+                                                         out String?            UnknownSwitch)
         {
 
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Parsed         = null;
+            Problem        = null;
+            UnknownSwitch  = null;
 
-            #region Arguments
+            IPPort?      kioskPort     = null;
+            var          noKiosk       = false;
 
-            // Every node's switches first. What is left is the station's own,
-            // as it was typed, and refused as the node refuses its: through
-            // NodeProgram.Say, in lines of 80 columns. A V2G certificate that
-            // could not be read was said in one line of 307, and where its
-            // password comes from in one of 84.
-            var arguments = NodeArguments.Parse(Arguments);
+            IPPort?      localAppPort  = null;
+            var          localAppAny   = false;
+            var          noLocalApp    = false;
 
-            // The display and the local app server are this station's own
-            // listeners: their ports go into the unit and the socket unit as
-            // the web, SSH and redirect ports of every node do.
-            if (arguments.Refused(Usage,
-                                  MorePorts:    StationPortsOf(arguments.Rest),
-                                  MoreListens:  StationListensOf(arguments.Rest, arguments.AnyAddress),
-                                  MoreNeeds:    ServiceNeedsOf(arguments.ServiceArguments)) is Int32 refused)
-                return refused;
-
-            IPPort?  kioskPort      = null;
-            var      noKiosk        = false;
-
-            IPPort?  localAppPort   = null;
-            var      localAppAny    = false;
-            var      noLocalApp     = false;
-
-            var      v2g            = false;
-            var      v2gLoopback    = false;
-            String?  v2gInterface   = null;
+            var          v2g           = false;
+            var          v2gLoopback   = false;
+            String?      v2gInterface  = null;
             // The station's default rather than zero, because this is passed
             // through unconditionally: leaving it at zero here would override
             // V2GOptions.DefaultV2GPort and no station started from this
             // command line would ever see it. "--v2g-port 0" still asks for
             // any free one, which is now a thing somebody says rather than
             // what they get by saying nothing.
-            IPPort   v2gPort        = V2GOptions.DefaultV2GPort;
-            String?  v2gCertFile    = null;
-            String?  slacUDP        = null;
-            var      evseId         = V2GOptions.DefaultEVSEId;
+            IPPort       v2gPort       = V2GOptions.DefaultV2GPort;
+            String?      v2gCertFile   = null;
+            IPEndPoint?  slacEndpoint  = null;
+            var          evseId        = V2GOptions.DefaultEVSEId;
 
-            var      rest           = arguments.Rest;
-
-            for (var i = 0; i < rest.Count; i++)
+            for (var i = 0; i < Rest.Count; i++)
             {
-                switch (rest[i])
+                switch (Rest[i])
                 {
 
                     case "--kiosk-port":
-                        if (i + 1 < rest.Count && UInt16.TryParse(rest[i + 1], out var parsedKioskPort))
+                        if (i + 1 < Rest.Count && UInt16.TryParse(Rest[i + 1], out var parsedKioskPort) && parsedKioskPort > 0)
                         {
                             kioskPort = IPPort.Parse(parsedKioskPort);
                             i++;
                         }
                         else
                         {
-                            NodeProgram.Say(Console.Error, "Missing or invalid port number after --kiosk-port!");
-                            return 2;
+                            Problem = "Missing or invalid port number after --kiosk-port!";
+                            return false;
                         }
                         break;
 
@@ -544,15 +554,15 @@ namespace cloud.charging.open.ChargingStation
                         break;
 
                     case "--local-app-port":
-                        if (i + 1 < rest.Count && UInt16.TryParse(rest[i + 1], out var parsedLocalAppPort))
+                        if (i + 1 < Rest.Count && UInt16.TryParse(Rest[i + 1], out var parsedLocalAppPort) && parsedLocalAppPort > 0)
                         {
                             localAppPort = IPPort.Parse(parsedLocalAppPort);
                             i++;
                         }
                         else
                         {
-                            NodeProgram.Say(Console.Error, "Missing or invalid port number after --local-app-port!");
-                            return 2;
+                            Problem = "Missing or invalid port number after --local-app-port!";
+                            return false;
                         }
                         break;
 
@@ -569,32 +579,32 @@ namespace cloud.charging.open.ChargingStation
                         break;
 
                     case "--v2g-interface":
-                        if (!NodeArguments.TryTakeValue(rest, ref i, out v2gInterface))
+                        if (!NodeArguments.TryTakeValue(Rest, ref i, out v2gInterface))
                         {
-                            NodeProgram.Say(Console.Error, "Missing interface name after --v2g-interface!");
-                            return 2;
+                            Problem = "Missing interface name after --v2g-interface!";
+                            return false;
                         }
                         v2g = true;
                         break;
 
                     case "--v2g-port":
-                        if (i + 1 < rest.Count && IPPort.TryParse(rest[i + 1], out v2gPort))
+                        if (i + 1 < Rest.Count && IPPort.TryParse(Rest[i + 1], out v2gPort))
                         {
                             i++;
                             v2g = true;
                         }
                         else
                         {
-                            NodeProgram.Say(Console.Error, "Missing or invalid port number after --v2g-port!");
-                            return 2;
+                            Problem = "Missing or invalid port number after --v2g-port!";
+                            return false;
                         }
                         break;
 
                     case "--v2g-cert":
-                        if (!NodeArguments.TryTakeValue(rest, ref i, out v2gCertFile))
+                        if (!NodeArguments.TryTakeValue(Rest, ref i, out v2gCertFile))
                         {
-                            NodeProgram.Say(Console.Error, "Missing PKCS#12 file after --v2g-cert!");
-                            return 2;
+                            Problem = "Missing PKCS#12 file after --v2g-cert!";
+                            return false;
                         }
                         v2g = true;
                         break;
@@ -605,31 +615,132 @@ namespace cloud.charging.open.ChargingStation
                         break;
 
                     case "--slac-udp":
-                        if (!NodeArguments.TryTakeValue(rest, ref i, out slacUDP))
+                        if (!NodeArguments.TryTakeValue(Rest, ref i, out var slacUDP))
                         {
-                            NodeProgram.Say(Console.Error, "Missing endpoint after --slac-udp!");
-                            return 2;
+                            Problem = "Missing endpoint after --slac-udp!";
+                            return false;
+                        }
+                        if (!IPEndPoint.TryParse(slacUDP, out slacEndpoint))
+                        {
+                            Problem = $"'{slacUDP}' is not an address and port, e.g. 127.0.0.1:9000 or 127.0.0.1:0!";
+                            return false;
                         }
                         v2g = true;
                         break;
 
                     case "--evse-id":
-                        if (!NodeArguments.TryTakeValue(rest, ref i, out var parsedEVSEId))
+                        if (!NodeArguments.TryTakeValue(Rest, ref i, out var parsedEVSEId))
                         {
-                            NodeProgram.Say(Console.Error, "Missing identification after --evse-id!");
-                            return 2;
+                            Problem = "Missing identification after --evse-id!";
+                            return false;
                         }
                         evseId = parsedEVSEId;
                         v2g    = true;
                         break;
 
                     default:
-                        return NodeArguments.Unknown(rest[i], Usage);
+                        UnknownSwitch = Rest[i];
+                        return false;
 
                 }
             }
 
-            var root = NodeProgram.RepositoryRoot("ChargingStationCLI.slnx");
+            Parsed = new StationArguments(
+                         kioskPort,
+                         noKiosk,
+                         localAppPort,
+                         localAppAny,
+                         noLocalApp,
+                         v2g,
+                         v2gLoopback,
+                         v2gInterface,
+                         v2gPort,
+                         v2gCertFile,
+                         slacEndpoint,
+                         evseId
+                     );
+
+            return true;
+
+        }
+
+        /// <summary>
+        /// Parse the full command line (every node's switches and the station's own).
+        /// Returns an exit code when the station should exit right away (-h, invalid
+        /// arguments, --systemd-unit, --systemd-socket, or unreadable imports), or
+        /// null when the station should start.
+        /// </summary>
+        internal static Int32? EvaluateCommandLine(IReadOnlyList<String>  Arguments,
+                                                   out NodeArguments      NodeArgs,
+                                                   out StationArguments?  StationArgs,
+                                                   TextWriter?            Out    = null,
+                                                   TextWriter?            Error  = null)
+        {
+
+            StationArgs  = null;
+            NodeArgs     = NodeArguments.Parse(Arguments);
+
+            // -h / --help and node-level parse errors come first.
+            if (NodeArgs.WantsHelp || NodeArgs.Problem is not null)
+                return NodeArgs.Refused(Usage, Out: Out, Error: Error);
+
+            // Validate the station's own switches BEFORE --systemd-unit / --systemd-socket
+            // writes a unit, so typos and bad values fail with exit code 2 instead of
+            // ending up in ExecStart=.
+            if (!TryParseStationArguments(NodeArgs.Rest,
+                                          out StationArgs,
+                                          out var stationProblem,
+                                          out var unknownSwitch))
+            {
+                if (unknownSwitch is not null)
+                    return NodeArguments.Unknown(unknownSwitch, Usage, Out: Out, Error: Error);
+
+                NodeProgram.Say(Error ?? Console.Error, stationProblem!);
+                return 2;
+            }
+
+            // The display and the local app server are this station's own
+            // listeners: their ports go into the unit and the socket unit as
+            // the web, SSH and redirect ports of every node do.
+            return NodeArgs.Refused(Usage,
+                                    Out:          Out,
+                                    Error:        Error,
+                                    MorePorts:    StationPortsOf(NodeArgs.Rest),
+                                    MoreListens:  StationListensOf(NodeArgs.Rest, NodeArgs.AnyAddress),
+                                    MoreNeeds:    ServiceNeedsOf(NodeArgs.ServiceArguments));
+
+        }
+
+        #endregion
+
+
+        public static async Task<Int32> Main(String[] Arguments)
+        {
+
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            #region Arguments
+
+            // Every node's switches first, then the station's own - refused
+            // through NodeProgram.Say, in lines of 80 columns, and validated
+            // before --systemd-unit / --systemd-socket writes a unit.
+            if (EvaluateCommandLine(Arguments, out var arguments, out var stationArguments) is Int32 exitCode)
+                return exitCode;
+
+            var kioskPort     = stationArguments!.KioskPort;
+            var noKiosk       = stationArguments.NoKiosk;
+            var localAppPort  = stationArguments.LocalAppPort;
+            var localAppAny   = stationArguments.LocalAppAny;
+            var noLocalApp    = stationArguments.NoLocalApp;
+            var v2g           = stationArguments.V2G;
+            var v2gLoopback   = stationArguments.V2GLoopback;
+            var v2gInterface  = stationArguments.V2GInterface;
+            var v2gPort       = stationArguments.V2GPort;
+            var v2gCertFile   = stationArguments.V2GCertFile;
+            var slacEndpoint  = stationArguments.SlacUDPEndpoint;
+            var evseId        = stationArguments.EVSEId;
+
+            var root          = NodeProgram.RepositoryRoot("ChargingStationCLI.slnx");
 
             #endregion
 
@@ -683,14 +794,6 @@ namespace cloud.charging.open.ChargingStation
 
                     }
 
-                }
-
-                IPEndPoint? slacEndpoint = null;
-
-                if (slacUDP is not null && !IPEndPoint.TryParse(slacUDP, out slacEndpoint))
-                {
-                    NodeProgram.Say(Console.Error, $"'{slacUDP}' is not an address and port, e.g. 127.0.0.1:9000 or 127.0.0.1:0!");
-                    return 2;
                 }
 
                 v2gOptions = new V2GOptions {

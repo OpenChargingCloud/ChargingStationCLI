@@ -72,4 +72,5 @@
     <Project Path="libs/WWCP_POI/WWCP_POI2/WWCP_POI2.csproj" />
   </Folder>
   <Project Path="ChargingStationCLI/ChargingStationCLI.csproj" />
+  <Project Path="ChargingStationCLITests/ChargingStationCLITests.csproj" />
 </Solution>

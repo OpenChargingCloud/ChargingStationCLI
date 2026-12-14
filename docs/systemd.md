@@ -138,9 +138,9 @@ station listens on without systemd - 127.0.0.1, or every address with
 | the local app server | 2350 on 127.0.0.1 (`--local-app-port`; every address with `--local-app-any`; none with `--no-local-app`) | the station |
 
 A port only the configuration file names is not known when the unit is
-written - the charging station server that stations connect to, a display
-port set on *Configuration > Display*. Add one `ListenStream=` for each by
-hand, `ListenStream=0.0.0.0:8443` say; the station takes it by its port.
+written - the OCPP server that back ends connect to (`ocppServer`), or a
+display port set on *Configuration > Display*. Add one `ListenStream=` for each
+by hand, `ListenStream=0.0.0.0:8443` say; the station takes it by its port.
 What systemd hands over and no listener takes is said in the journal.
 
 Not held by systemd: ISO 15118 (`--v2g`) - the V2G endpoint on TCP 15118, SDP
@@ -332,7 +332,7 @@ sudo rm -r /var/lib/private/chargingstationcli /var/log/private/chargingstationc
 SLAC on a powerline modem reads and writes raw Ethernet frames: an
 `AF_PACKET` socket, and `CAP_NET_RAW` for it. Where the command line given to
 `--systemd-unit` brings up V2G - `--v2g`, `--v2g-interface`, `--v2g-port`,
-`--v2g-cert` or `--v2g-loopback` - the unit says both itself:
+`--v2g-cert`, `--v2g-loopback` or `--evse-id` - the unit says both itself:
 
 ```
 # SLAC (--v2g) reads and writes raw Ethernet frames on the powerline modem's
