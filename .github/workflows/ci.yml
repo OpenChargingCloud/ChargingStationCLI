@@ -260,11 +260,12 @@ jobs:
         shell: bash
         run: bash scripts/smoke-test.sh ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll
 
-      # The same question in the form the other leg can answer without process
-      # control: the entry assembly loads, its arguments parse, it exits 0.
-      - name: The station runs (Windows)
+      # The same four questions on Windows, via scripts/smoke-test.ps1.
+      - name: The station starts and answers (Windows)
         if: runner.os == 'Windows'
-        run: dotnet ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll --help
+        timeout-minutes: 5
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/smoke-test.ps1 ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll
 
       # TRX keeps, per test: outcome, duration, error message, stack trace, and
       # the reason an Assert.Ignore gave — which never reaches the console.

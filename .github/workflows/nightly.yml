@@ -185,6 +185,12 @@ jobs:
         shell: bash
         run: bash scripts/smoke-test.sh ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll
 
+      - name: The station starts and answers (Windows)
+        if: ${{ runner.os == 'Windows' && !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/smoke-test.ps1 ChargingStationCLI/bin/Release/net11.0/cloud.charging.open.ChargingStation.dll
+
       # The NuGet packages of the whole solution, transitives included. One leg,
       # because this is a property of the dependency graph and not of the
       # operating system.
