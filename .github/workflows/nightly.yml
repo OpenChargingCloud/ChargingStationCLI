@@ -288,11 +288,20 @@ jobs:
       # that Styx and COSE.NET carry as submodules of their own is not the one
       # the build takes - Directory.Build.props points both at
       # libs/MetrologicalCBOR.NET, which moves here like every other.
+      #
+      # The foreach then lays out, inside each moved submodule, the submodules
+      # its tip records, at the shas that tip pins. The checkout above only
+      # knew those of the pinned commits, so a submodule a tip has gained since
+      # stayed empty - as Styx's MetrologicalCBOR.NET did on 2026-12-19, when
+      # the Styx pinned here had none yet and the build against the tips failed
+      # in Styx. Not a plain update --init --recursive: that would put every
+      # submodule moved above back to the sha recorded here.
       - name: Move every submodule to its tip
         shell: bash
         run: |
           git submodule status | awk '{ print $2, $1 }' > "$RUNNER_TEMP/pinned.txt"
           git submodule update --remote
+          git submodule foreach --quiet 'git submodule update --init --recursive'
           {
             echo '## The submodules at their tips'
             echo
