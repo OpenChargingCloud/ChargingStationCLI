@@ -121,7 +121,8 @@ jobs:
 
       # Every test project in the solution, which is what makes this different
       # from the gate: ChargingStationTests and WWCP_Node_Tests plus Styx,
-      # Hermod, Norn, Urdr, WWCP_Core and the six ISO 15118 suites - EXI, SDP,
+      # MetrologicalCBOR.NET, COSE.NET, Hermod, Norn, Urdr, WWCP_Core and the
+      # six ISO 15118 suites - EXI, SDP,
       # SLAC, V2GTP, the sessions and the PKI builder - all against each other
       # at the versions pinned here.
       #
@@ -283,8 +284,10 @@ jobs:
       # git submodule status prints "<sha> <path> (<describe>)". Remembered
       # before anything moves, so that afterwards each one can be asked how far
       # it went. --remote ignores the sha recorded here and takes the tip of
-      # each submodule's remote HEAD. Not --recursive: none of them has
-      # submodules of its own.
+      # each submodule's remote HEAD. Not --recursive: the MetrologicalCBOR.NET
+      # that Styx and COSE.NET carry as submodules of their own is not the one
+      # the build takes - Directory.Build.props points both at
+      # libs/MetrologicalCBOR.NET, which moves here like every other.
       - name: Move every submodule to its tip
         shell: bash
         run: |
