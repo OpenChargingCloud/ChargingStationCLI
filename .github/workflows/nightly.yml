@@ -285,8 +285,8 @@ jobs:
       # before anything moves, so that afterwards each one can be asked how far
       # it went. --remote ignores the sha recorded here and takes the tip of
       # each submodule's remote HEAD. Not --recursive: the MetrologicalCBOR.NET
-      # that Styx and COSE.NET carry as submodules of their own is not the one
-      # the build takes - Directory.Build.props points both at
+      # that COSE.NET carries as a submodule of its own is not the one the
+      # build takes - Directory.Build.props points it at
       # libs/MetrologicalCBOR.NET, which moves here like every other.
       #
       # The foreach then lays out, inside each moved submodule, the submodules
