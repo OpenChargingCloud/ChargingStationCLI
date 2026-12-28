@@ -1,10 +1,33 @@
 # SFTP for Logfile Uploads and Firmware Downloads - Work Plan
 
-**Status:** 2026-11-13. Steps 1 to 3 are built and on the master branches (Hermod, WWCP_Node, WWCP_OCPP), and so is the enrolment of a key over OCPP at the station; nothing is pinned here yet. Steps 4 to 10 are plan, apart from what they say is built.
+**Status:** 2026-12-28. The station moves files: a `GetLog` and a `GetDiagnostics` upload its log, an
+`UpdateFirmware` and a `SignedUpdateFirmware` download an image of at most 256 MiB, over SFTP and - more
+than this plan asked for - over HTTP and HTTPS; all of it is pinned here. A downloaded image ends at
+`Downloaded`: installing one is not part of this plan. See "Where it stands" for the steps one by one.
+The texts of chapters 2 and 4 are those of 2026-11-13, where they do not say otherwise.
 **Concept:** the white paper [SFTP for Logfile Uploads and Firmware Downloads](https://github.com/OpenChargingTechnology/Whitepapers/blob/master/SFTP-FileTransfers/README.md)
 (`Whitepapers/SFTP-FileTransfers/README.md`, version 0.3). This file says how the paper is built
 in the libraries of this repository, in which order, and what has to be decided first. Section
 numbers without a name are the paper's.
+
+---
+
+## Where it stands (2026-12-28)
+
+Read off the code pinned here, not off the tests of every step.
+
+| Step | State |
+|---|---|
+| 1 Hermod | built, merged |
+| 2 WWCP_Node | built, and after this plan was written: the key of a login is rotated (`7fa0f2e`), uploads and downloads over HTTP and HTTPS with redirects held to the configured file servers (`37420ec`, `8fc5c9f`, `f9a90d0`), SSHFP records as host-key pins (`794ff82`). A run against OpenSSH is not in the tests |
+| 3 WWCP_OCPP | built, with `FileTransferPendingPublicKeys` (`72d4b0f21`), a download resumed only where the file is still the same (`dc5c4a252`) and the notifications told to the back end that asked (`3f635faa3`). Open: `FileTransferProtocols` still lists `HTTPS` alone; `SignSSHKey` over OCPP 1.6 |
+| 4 ChargingStation, peers | built: the pages **SSH peers** and **File servers** (WWCP_Node `de1d68b`, station `9b5fed0`), the custom triggers. Open: the station's single `id_ed25519_sftp` is still there |
+| 5 ChargingStation, uploads | built: the provider is the station's own log files, every day of the time asked for (`48b425f`, WWCP_OCPP `1a6bfc4b9`) |
+| 6 ChargingStation, downloads | built up to `Downloaded`, limited by `maxDownloadSize` (`b7ebb79`). No consumer: nothing verifies or installs the image |
+| 7 our own nodes as file server | in part, and otherwise than planned: a back end that connects over SSH has a tree of its own, `/files` and `/logs` (`BackEndSftpFileSystem`). `/upload` and `/firmware` for stations are open |
+| 8 Local Controller | not looked at for this overview. A **charging station** answers `PublishFirmware` with `NotSupported`: publishing is a local controller's |
+| 9 CSMS | not in this repository |
+| 10 end to end | the pins are here; the end-to-end test against a real station and OpenSSH is open |
 
 ---
 
@@ -31,7 +54,10 @@ name, put it there* and *fetch that file, here it is*.
 
 ---
 
-## 2. What is there today
+## 2. What was there on 2026-11-13
+
+The starting point of the plan, kept for what it explains; most of it has changed since, see "Where it
+stands" above.
 
 | Part | Where | State |
 |---|---|---|

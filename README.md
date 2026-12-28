@@ -279,21 +279,36 @@ HELLO naming another node than the account, is refused. OCPP 1.6 is not served
 this way.
 
 
-### A back end that dials the station
+### A back end that connects to the station
 
-Where the station cannot dial its CSMS or its local controller, they dial it:
-`"ocppServer": { "enabled": true, "port": 9443 }` in `configuration.json`, or
-the **OCPP server** page, starts a WebSocket server for OCPP 2.1 and 2.0.1
-(`"port16"` for OCPP 1.6) - at once, without a restart. OCPP stays as it is;
-only who opens the WebSocket is the other way round.
+Where the station cannot connect to its CSMS or its local controller, they
+connect to it: `"webSocketServer": { "enabled": true, "port": 9443 }` in
+`configuration.json`, or the **Station port** page, opens a WebSocket server -
+switched on and off at once, while another port waits for the next start. One
+port serves OCPP 2.1, 2.0.1 and 1.6, by the subprotocol the back end asks for;
+without a `port` it is 2351. OCPP stays as it is; only who opens the WebSocket
+is the other way round.
 
-Nothing gets in that is not written down: on the **Connections** page a
-connection with **The other end dials** ticked, whose URL ends with the name
-the back end comes under (`wss://station.example.org:9443/csms-01`) and whose
-credentials are what it signs in with. From then on it is one of the station's
-connections - told that the station started, answered, and the one in charge
-where it is the oldest that is switched on. The station forwards nothing. More
-in [the station's README](libs/ChargingStation/README.md).
+Nothing gets in that is not written down, in two places. On the **Connections**
+page a connection with **The other end connects** ticked, whose URL ends with
+the name the back end comes under (`wss://station.example.org:9443/csms-01`).
+And on the **WebSocket logins** page a login of that name, which says what it
+signs in with: a password, a one-time password or the key of its client
+certificate - or, instead of a login, a certificate of a CA on the **Accepted
+chains** page. The connection itself carries no credentials, and is refused
+with some. From then on it is one of the station's connections - answered, and
+the one in charge where it is the oldest that is switched on. The station
+forwards nothing. More in
+[the station's README](libs/ChargingStation/README.md#the-station-port-a-back-end-that-connects-to-the-station).
+
+
+### What the station says no to
+
+A back end that is told *Accepted* relies on it, so the station refuses what it
+does not do: smart charging, a local authorization list, publishing firmware
+and a few more are answered `NotSupported`, and an EVSE is taken out of service
+on its own pages and not by a `ChangeAvailability` yet. The whole list is in
+[the station's README](libs/ChargingStation/README.md#what-the-station-says-no-to).
 
 
 ### The log
