@@ -121,7 +121,7 @@ jobs:
 
       # Every test project in the solution, which is what makes this different
       # from the gate: ChargingStationTests and WWCP_Node_Tests plus Styx,
-      # MetrologicalCBOR.NET, COSE.NET, DCC.NET, Hermod, Norn, Urdr, WWCP_Core and the
+      # MetrologicalCBOR.NET, COSE.NET, DCC.NET, TOTP.NET, Hermod, Norn, Urdr, WWCP_Core and the
       # six ISO 15118 suites - EXI, SDP,
       # SLAC, V2GTP, the sessions and the PKI builder - all against each other
       # at the versions pinned here.
