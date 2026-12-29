@@ -306,9 +306,11 @@ forwards nothing. More in
 
 A back end that is told *Accepted* relies on it, so the station refuses what it
 does not do: smart charging, a local authorization list, publishing firmware
-and a few more are answered `NotSupported`, and an EVSE is taken out of service
-on its own pages and not by a `ChangeAvailability` yet. The whole list is in
+and a few more are answered `NotSupported`. The whole list is in
 [the station's README](libs/ChargingStation/README.md#what-the-station-says-no-to).
+What it does do, it does at once: a `ChangeAvailability` takes the station or one
+of its EVSEs [out of service](libs/ChargingStation/README.md#out-of-service),
+`Scheduled` where somebody is charging still.
 
 
 ### The log
